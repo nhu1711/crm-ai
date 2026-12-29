@@ -1,86 +1,94 @@
 // Hands-free Interactive Auto-Demo Runner for all 6 CRM AI Scenarios
+// Shows a brief Stage Intro Card before each scenario, then hides completely during live actions
+// (only a tiny compact controller stays neatly inside the dark Sidebar — ZERO overlap with chat/workspace!)
 window.DemoRunner = (function () {
   let running = false;
   let paused = false;
   let speed = 1; // 1 | 1.5 | 2
   let runToken = 0;
   let curScenarioIdx = 0;
-  let curStepLabel = '';
   let curProgress = 0;
   let lastHighlighted = null;
+  let skipIntroFlag = false;
 
   const SCENARIOS = [
     {
       id: 1,
-      short: '1. Pipeline AI 5 tầng',
-      title: 'Kịch bản 1/6: Kiểm chứng Pipeline AI 5 tầng (0-Credit → Chống phá Token)',
+      short: 'KB 1',
+      title: 'Kịch bản 1/6: Pipeline AI 5 tầng (0-Credit → Chống phá Token)',
+      intro: 'Kiểm chứng lần lượt 4 lớp bảo vệ trên Hộp thư đa kênh: Trả lời mẫu FAQ 0 Credit → Chủ đề chiết khấu chuyển gợi ý chờ duyệt (-1 Credit) → Blacklist khiếu nại bật cờ đỏ (0 Credit) → Chặn Prompt Injection & tự ngắt AI bảo vệ Credits.',
       steps: [
-        { say: 'Chuyển sang Hộp thư đa kênh để bắt đầu kiểm chứng luồng xử lý tin nhắn AI.', click: '[data-action="nav"][data-page="inbox"]', wait: 1100 },
-        { say: 'Chọn hội thoại khách VIP Phạm Hoàng Nam (hiện đang bật AI Tự động).', click: '[data-action="select-conv"][data-id="CONV-905"]', wait: 1100 },
-        { say: 'Bước 1 — Bấm "Test FAQ (0 Cr)": Khách hỏi phí ship & giờ mở cửa → Trả lời tức thì bằng Kho câu hỏi mẫu, KHÔNG tốn 1 AI Credit nào!', click: '[data-action="sim-preset"][data-text*="Phí ship"]', wait: 2200 },
-        { say: 'Bước 2 — Bấm "Test Chiết khấu": Khách hỏi mua 4 áo Polo & xin giảm giá → AI trừ 1 Credit, tra đúng bảng giá 320.000đ nhưng KHÔNG tự gửi mà chuyển sang khung gợi ý chờ nhân viên duyệt.', click: '[data-action="sim-preset"][data-text*="giảm giá"]', wait: 2600 },
-        { say: 'Bước 3 — Bấm "Test Khiếu nại": Khách báo hàng bị rách đòi hoàn tiền → Bộ lọc Blacklist chạy trước FAQ/AI (0 Credit), lập tức gắn cờ đỏ Ưu tiên chuyển nhân viên!', click: '[data-action="sim-preset"][data-text*="hoàn tiền"]', wait: 2500 },
-        { say: 'Chuyển sang hội thoại Ngô Minh Tuấn để kiểm thử lá chắn chống phá Token.', click: '[data-action="select-conv"][data-id="CONV-906"]', wait: 1200 },
-        { say: 'Bước 4 — Bấm "Test Phá token": Khách gửi lệnh Prompt Injection → Chặn ngay tại Tầng 2 (0 Credit) và tự động ngắt AI bảo vệ quỹ Credits!', click: '[data-action="sim-preset"][data-text*="bài thơ"]', wait: 2500 },
+        { click: '[data-action="nav"][data-page="inbox"]', wait: 900 },
+        { click: '[data-action="select-conv"][data-id="CONV-905"]', wait: 950 },
+        { click: '[data-action="sim-preset"][data-text*="Phí ship"]', wait: 2100 },
+        { click: '[data-action="sim-preset"][data-text*="giảm giá"]', wait: 2500 },
+        { click: '[data-action="sim-preset"][data-text*="hoàn tiền"]', wait: 2400 },
+        { click: '[data-action="select-conv"][data-id="CONV-906"]', wait: 1100 },
+        { click: '[data-action="sim-preset"][data-text*="bài thơ"]', wait: 2400 },
       ],
     },
     {
       id: 2,
-      short: '2. Auto-Lead & Auto-Pause',
-      title: 'Kịch bản 2/6: Tự động tạo hồ sơ khách mới & Tự tạm dừng AI khi nhân viên chat',
+      short: 'KB 2',
+      title: 'Kịch bản 2/6: Tự động tạo hồ sơ khách mới & Auto-Pause AI',
+      intro: 'Giả lập khách lạ nhắn tin lần đầu → Hệ thống tự động thêm hồ sơ trạng thái "Mới nhắn" và AI trả lời đúng giá niêm yết. Sau đó nhân viên gõ tay vào ô chat → AI lập tức tự chuyển sang "Tạm dừng" tránh trả lời chồng chéo.',
       steps: [
-        { say: 'Đảm bảo đang ở màn hình Hộp thư đa kênh.', click: '[data-action="nav"][data-page="inbox"]', wait: 800 },
-        { say: 'Bấm "+ Giả lập khách mới nhắn": Hệ thống tự động tạo hồ sơ trạng thái "Mới nhắn" và AI tra đúng giá Áo Sơ mi Oxford Xanh (380.000đ) để phản hồi.', click: '[data-action="sim-new-lead"]', wait: 2400 },
-        { say: 'Bây giờ nhân viên tư vấn chủ động gõ phản hồi trực tiếp cho khách hàng...', type: '#staffComposer', text: 'Dạ em chào anh/chị, mẫu Áo Sơ mi Oxford Xanh còn đủ size M, L, XL ạ. Em gửi ảnh cận vải cho mình xem nhé!', wait: 1200 },
-        { say: 'Bấm "Gửi tin nhắn": Ngay khi nhân viên can thiệp, hệ thống tự động chuyển AI sang "Tạm dừng" (Auto-Pause) để tránh người và bot trả lời chồng chéo.', click: '[data-action="send-staff"]', wait: 2500 },
+        { click: '[data-action="nav"][data-page="inbox"]', wait: 700 },
+        { click: '[data-action="sim-new-lead"]', wait: 2200 },
+        { type: '#staffComposer', text: 'Dạ em chào anh/chị, mẫu Áo Sơ mi Oxford Xanh còn đủ size M, L, XL ạ. Em gửi ảnh cận vải cho mình xem nhé!', wait: 1100 },
+        { click: '[data-action="send-staff"]', wait: 2400 },
       ],
     },
     {
       id: 3,
-      short: '3. Soft-Merge & Tạo đơn',
-      title: 'Kịch bản 3/6: Gộp hồ sơ đa kênh an toàn & Tạo đơn chốt qua chat đồng bộ Dashboard',
+      short: 'KB 3',
+      title: 'Kịch bản 3/6: Gộp hồ sơ trùng SĐT & Tạo đơn đồng bộ Dashboard',
+      intro: 'Mở hội thoại Nguyễn Minh Anh → Xác nhận gộp an toàn (Soft-Merge) 2 đơn cũ từ Website vào hồ sơ 360°, tạo đơn chốt qua chat và xem Doanh thu thuần trên Dashboard tự động cập nhật.',
       steps: [
-        { say: 'Chọn hội thoại Nguyễn Minh Anh — hệ thống đang cảnh báo phát hiện hồ sơ Website trùng số điện thoại.', click: '[data-action="select-conv"][data-id="CONV-901"]', wait: 1400 },
-        { say: 'Bấm "Xác nhận gộp": Thực hiện Soft-Merge an toàn, gom 2 đơn cũ từ Website về chung 1 hồ sơ 360° (không xóa cứng dữ liệu).', click: '[data-action="confirm-merge"]', wait: 2200 },
-        { say: 'Bấm "+ Tạo đơn" ngay trong khung chat để lên đơn chốt combo 5 Áo Polo NORA Trắng.', click: '[data-action="open-chat-order"]', wait: 1400 },
-        { say: 'Xác nhận "Tạo đơn hàng": Giá bán được lưu cố định tại thời điểm mua và tự động cộng vào doanh thu thuần.', click: '[data-action="save-chat-order"]', wait: 2000 },
-        { say: 'Chuyển sang màn hình Tổng quan & Xu hướng để xem Doanh thu thuần, biểu đồ tuần và nhóm mặt hàng tự động cập nhật!', click: '[data-action="nav"][data-page="dashboard"]', wait: 2800 },
+        { click: '[data-action="select-conv"][data-id="CONV-901"]', wait: 1200 },
+        { click: '[data-action="confirm-merge"]', wait: 2100 },
+        { click: '[data-action="open-chat-order"]', wait: 1300 },
+        { click: '[data-action="save-chat-order"]', wait: 1800 },
+        { click: '[data-action="nav"][data-page="dashboard"]', wait: 2700 },
       ],
     },
     {
       id: 4,
-      short: '4. Phân quyền & Che SĐT',
-      title: 'Kịch bản 4/6: Phân quyền chống tuồn SĐT, Luật bảo vệ VIP & Xuất báo cáo',
+      short: 'KB 4',
+      title: 'Kịch bản 4/6: Phân quyền chống tuồn SĐT & Luật bảo vệ khách VIP',
+      intro: 'Chuyển vai trò sang Nhân viên tư vấn để thấy SĐT tự động che (090****412) và nút Xuất CSV bị khóa quyền; thử hạ cấp khách VIP về Mới nhắn sẽ bị hệ thống chặn bảo vệ.',
       steps: [
-        { say: 'Mở màn hình Danh sách khách hàng (36 hồ sơ chia 6 trạng thái vòng đời, tách riêng Spam).', click: '[data-action="nav"][data-page="customers"]', wait: 1400 },
-        { say: 'Đổi vai trò trải nghiệm sang "Nhân viên tư vấn": Quan sát cột SĐT tự động che (090****412) và nút Xuất danh sách bị khóa quyền chống tuồn data!', select: '#roleSelect', value: 'STAFF', wait: 2800 },
-        { say: 'Chọn hồ sơ khách VIP Phạm Hoàng Nam để xem chi tiết 360° & Nhật ký hành trình trạng thái.', click: '[data-action="select-cust"][data-id="C02"]', wait: 1600 },
-        { say: 'Thử hạ cấp khách VIP về trạng thái "Mới nhắn": Luật chống giáng cấp lập tức chặn lại để bảo vệ dữ liệu VIP!', select: '#custStageChange', value: 'NEW_LEAD', wait: 2600 },
-        { say: 'Chuyển lại vai trò "Quản trị cửa hàng": SĐT đầy đủ và nút Xuất danh sách CSV (có ghi nhật ký kiểm soát) được mở khóa lại.', select: '#roleSelect', value: 'BIZ_ADMIN', wait: 2200 },
+        { click: '[data-action="nav"][data-page="customers"]', wait: 1200 },
+        { select: '#roleSelect', value: 'STAFF', wait: 2500 },
+        { click: '[data-action="select-cust"][data-id="C02"]', wait: 1400 },
+        { select: '#custStageChange', value: 'NEW_LEAD', wait: 2400 },
+        { select: '#roleSelect', value: 'BIZ_ADMIN', wait: 2000 },
       ],
     },
     {
       id: 5,
-      short: '5. Webhook Website & SKU lạ',
-      title: 'Kịch bản 5/6: Đồng bộ đơn Website 1 chiều, Chống rớt đơn SKU lạ & Chống trùng',
+      short: 'KB 5',
+      title: 'Kịch bản 5/6: Đồng bộ đơn Website 1 chiều & Chống rớt đơn SKU lạ',
+      intro: 'Kiểm thử Webhook nhận đơn từ Website bán hàng hiện có: tiếp nhận an toàn đơn chứa SKU FlashSale ngoài danh mục AI và tự động bỏ qua tín hiệu đơn bắn lặp trùng lặp.',
       steps: [
-        { say: 'Chuyển sang màn hình Đơn hàng & Kết nối Website (48 đơn hàng thực tế + mã nhúng 1 dòng).', click: '[data-action="nav"][data-page="orders"]', wait: 1500 },
-        { say: 'Bấm "Giả lập nhận đơn Website" để kiểm thử tích hợp Webhook 1 chiều.', click: '[data-action="open-test-webhook"]', wait: 1300 },
-        { say: 'Chọn kịch bản 2 — Đơn chứa SKU FlashSale ngoài danh mục AI: Hệ thống tiếp nhận thành công (không rớt đơn) nhờ lưu cố định tên/giá lúc mua!', click: '[data-action="run-webhook"][data-mode="unmapped"]', wait: 2500 },
-        { say: 'Mở lại trình giả lập Webhook để kiểm thử tình huống Website bắn lặp tín hiệu.', click: '[data-action="open-test-webhook"]', wait: 1200 },
-        { say: 'Chọn kịch bản 3 — Bắn lặp lại đơn #WEB-2049: Hệ thống tự động phát hiện trùng lặp và bỏ qua an toàn!', click: '[data-action="run-webhook"][data-mode="dup"]', wait: 2500 },
+        { click: '[data-action="nav"][data-page="orders"]', wait: 1300 },
+        { click: '[data-action="open-test-webhook"]', wait: 1200 },
+        { click: '[data-action="run-webhook"][data-mode="unmapped"]', wait: 2300 },
+        { click: '[data-action="open-test-webhook"]', wait: 1100 },
+        { click: '[data-action="run-webhook"][data-mode="dup"]', wait: 2300 },
       ],
     },
     {
       id: 6,
-      short: '6. Sổ cái Credits & Bàn giao',
-      title: 'Kịch bản 6/6: Đối soát Sổ cái AI Credits, Nạp Top-up & Bàn giao nhân sự nghỉ việc',
+      short: 'KB 6',
+      title: 'Kịch bản 6/6: Sổ cái AI Credits & Bàn giao nhân sự nghỉ việc',
+      intro: 'Đối soát các giao dịch AI Credits vừa phát sinh trên Sổ cái, nạp thêm gói +1.000 Credits và thực hiện Khóa – Bàn giao hàng loạt 6 hội thoại đang mở của nhân sự nghỉ việc.',
       steps: [
-        { say: 'Chuyển sang Gói dịch vụ, AI Credits & Nhân sự — mọi lượt trừ Credit ở các kịch bản trước đã ghi đầy đủ vào Sổ cái!', click: '[data-action="nav"][data-page="saas"]', wait: 2000 },
-        { say: 'Bấm "Nạp thêm AI Credits" để trải nghiệm luồng nạp bổ sung Top-up giữa chu kỳ.', click: '[data-action="open-topup"]', wait: 1300 },
-        { say: 'Chọn gói nạp +1.000 Credits → Số dư tăng ngay lập tức và ghi nhận 1 dòng mới vào Sổ cái đối soát.', click: '[data-action="do-topup"][data-amt="1000"]', wait: 2200 },
-        { say: 'Kiểm thử quy trình nhân sự nghỉ việc: Bấm "Khóa & Bàn giao" cho Nguyễn Văn An (đang giữ 6 hội thoại mở).', click: '[data-action="open-offboard"][data-id="U4"]', wait: 1800 },
-        { say: 'Bấm "Xác nhận Khóa & Bàn giao": Toàn bộ 6 hội thoại đang mở được chuyển giao hàng loạt sang nhân sự thay thế — không bỏ sót khách nào!', click: '[data-action="confirm-offboard"][data-id="U4"]', wait: 2800 },
+        { click: '[data-action="nav"][data-page="saas"]', wait: 1800 },
+        { click: '[data-action="open-topup"]', wait: 1200 },
+        { click: '[data-action="do-topup"][data-amt="1000"]', wait: 2100 },
+        { click: '[data-action="open-offboard"][data-id="U4"]', wait: 1600 },
+        { click: '[data-action="confirm-offboard"][data-id="U4"]', wait: 2600 },
       ],
     },
   ];
@@ -95,42 +103,72 @@ window.DemoRunner = (function () {
       </svg>`;
       document.body.appendChild(c);
     }
-    if (!document.getElementById('demoDock')) {
-      const d = document.createElement('div');
-      d.id = 'demoDock';
-      d.className = 'demo-dock hidden';
-      document.body.appendChild(d);
+    if (!document.getElementById('demoIntroOverlay')) {
+      const o = document.createElement('div');
+      o.id = 'demoIntroOverlay';
+      o.className = 'demo-intro-overlay hidden';
+      document.body.appendChild(o);
+    }
+    if (!document.getElementById('demoMiniBar')) {
+      const m = document.createElement('div');
+      m.id = 'demoMiniBar';
+      m.className = 'demo-mini-bar hidden';
+      document.body.appendChild(m);
     }
   }
 
-  function renderDock() {
+  function hideIntro() {
+    const o = document.getElementById('demoIntroOverlay');
+    if (o) {
+      o.classList.add('hidden');
+      o.innerHTML = '';
+    }
+  }
+
+  function showIntroCard(badgeText, title, desc, showDoneActions = false) {
     ensureOverlay();
-    const dock = document.getElementById('demoDock');
+    const o = document.getElementById('demoIntroOverlay');
+    o.classList.remove('hidden');
+    o.innerHTML = `
+      <div class="demo-intro-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span class="demo-badge"><span class="demo-pulse"></span>${badgeText}</span>
+          ${!showDoneActions ? '<button class="demo-ctrl-btn" data-demo-cmd="skip-intro">Chạy ngay →</button>' : ''}
+        </div>
+        <div class="demo-intro-title">${title}</div>
+        <div class="demo-intro-desc">${desc}</div>
+        ${showDoneActions ? `
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
+            <button class="demo-ctrl-btn" data-demo-jump="0">Chạy lại từ đầu</button>
+            <button class="demo-ctrl-btn stop" data-demo-cmd="stop">Đóng &amp; Tự trải nghiệm</button>
+          </div>` : `
+          <div style="font-size:11px;color:#9ca3af;margin-top:2px;">Thẻ này sẽ tự ẩn sau giây lát để không che khuất màn hình thao tác...</div>
+        `}
+      </div>
+    `;
+  }
+
+  function renderMiniBar() {
+    ensureOverlay();
+    const m = document.getElementById('demoMiniBar');
     if (!running) {
-      dock.classList.add('hidden');
+      m.classList.add('hidden');
       return;
     }
-    dock.classList.remove('hidden');
-    const sc = SCENARIOS[curScenarioIdx];
-    dock.innerHTML = `
-      <div class="demo-dock-top">
-        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-          <span class="demo-badge"><span class="demo-pulse"></span>${paused ? 'Đang tạm dừng' : 'Đang minh họa tự động'}</span>
-          <strong style="font-size:12.5px;color:#f9fafb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${sc.title}</strong>
-        </div>
-        <span style="font-size:11.5px;color:#9ca3af;flex-shrink:0;">${curProgress}%</span>
+    m.classList.remove('hidden');
+    m.innerHTML = `
+      <div class="demo-mini-row">
+        <span class="demo-badge"><span class="demo-pulse"></span>${paused ? 'Tạm dừng' : `Đang chạy ${SCENARIOS[curScenarioIdx].short}`}</span>
+        <span style="font-size:11px;color:#9ca3af;font-weight:600;">${curProgress}%</span>
       </div>
-      <div class="demo-narration">${curStepLabel}</div>
       <div class="demo-progress-track"><div class="demo-progress-fill" style="width:${curProgress}%;"></div></div>
-      <div class="demo-controls">
-        <div class="demo-pills">
-          ${SCENARIOS.map((s, idx) => `<button class="demo-pill ${idx === curScenarioIdx ? 'active' : ''}" data-demo-jump="${idx}">${s.short}</button>`).join('')}
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <button class="demo-ctrl-btn" data-demo-cmd="pause">${paused ? 'Tiếp tục' : 'Tạm dừng'}</button>
-          <button class="demo-ctrl-btn" data-demo-cmd="speed">Tốc độ: ${speed}×</button>
-          <button class="demo-ctrl-btn stop" data-demo-cmd="stop">Dừng</button>
-        </div>
+      <div class="demo-pills">
+        ${SCENARIOS.map((s, idx) => `<button class="demo-pill ${idx === curScenarioIdx ? 'active' : ''}" data-demo-jump="${idx}">${idx + 1}</button>`).join('')}
+      </div>
+      <div class="demo-mini-row">
+        <button class="demo-ctrl-btn" style="flex:1;" data-demo-cmd="pause">${paused ? 'Tiếp' : 'Dừng tạm'}</button>
+        <button class="demo-ctrl-btn" data-demo-cmd="speed">${speed}×</button>
+        <button class="demo-ctrl-btn stop" data-demo-cmd="stop">Thoát</button>
       </div>
     `;
   }
@@ -142,12 +180,16 @@ window.DemoRunner = (function () {
     }
   }
 
-  async function sleep(ms, token) {
+  async function sleep(ms, token, checkSkipIntro = false) {
     const step = 60;
     let elapsed = 0;
     const target = Math.max(180, Math.round(ms / speed));
     while (elapsed < target) {
       if (!running || token !== runToken) return false;
+      if (checkSkipIntro && skipIntroFlag) {
+        skipIntroFlag = false;
+        return true;
+      }
       if (!paused) elapsed += step;
       await new Promise(r => setTimeout(r, step));
     }
@@ -157,7 +199,7 @@ window.DemoRunner = (function () {
   async function moveCursorTo(el, token) {
     if (!el) return;
     el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-    await sleep(160, token);
+    await sleep(140, token);
     if (!running || token !== runToken) return;
 
     const rect = el.getBoundingClientRect();
@@ -172,7 +214,7 @@ window.DemoRunner = (function () {
     el.classList.add('demo-spotlight');
     lastHighlighted = el;
 
-    await sleep(560, token);
+    await sleep(520, token);
     if (!running || token !== runToken) return;
 
     const rip = document.createElement('div');
@@ -206,13 +248,12 @@ window.DemoRunner = (function () {
     paused = false;
     curScenarioIdx = startIdx;
     curProgress = 0;
-    curStepLabel = SCENARIOS[startIdx].steps[0].say;
-    renderDock();
+    renderMiniBar();
 
     if (resetFirst) {
       const resetBtn = document.querySelector('[data-action="reset-data"]');
       if (resetBtn) resetBtn.click();
-      await sleep(320, token);
+      await sleep(220, token);
     }
 
     const totalSteps = SCENARIOS.slice(startIdx).reduce((a, s) => a + s.steps.length, 0);
@@ -222,14 +263,22 @@ window.DemoRunner = (function () {
       if (!running || token !== runToken) return;
       curScenarioIdx = sIdx;
       const sc = SCENARIOS[sIdx];
+      renderMiniBar();
 
+      // 1. Show brief Stage Intro Card (~2.4s) so viewer knows what this scenario demonstrates
+      clearSpotlight();
+      const cur = document.getElementById('demoCursor');
+      if (cur) cur.classList.add('hidden');
+      skipIntroFlag = false;
+      showIntroCard(`Giai đoạn ${sc.id} / ${SCENARIOS.length}`, sc.title, sc.intro, false);
+      const okIntro = await sleep(2400, token, true);
+      hideIntro();
+      if (!okIntro) return;
+
+      // 2. Completely hidden during live actions — full unobstructed view of chat & workspace!
       for (let stIdx = 0; stIdx < sc.steps.length; stIdx++) {
         if (!running || token !== runToken) return;
         const st = sc.steps[stIdx];
-        curStepLabel = st.say;
-        curProgress = Math.round((doneSteps / Math.max(1, totalSteps)) * 100);
-        renderDock();
-
         const selector = st.click || st.type || st.select;
         const el = selector ? document.querySelector(selector) : null;
 
@@ -249,7 +298,7 @@ window.DemoRunner = (function () {
 
         doneSteps += 1;
         curProgress = Math.round((doneSteps / Math.max(1, totalSteps)) * 100);
-        renderDock();
+        renderMiniBar();
 
         const ok = await sleep(st.wait || 1800, token);
         if (!ok) return;
@@ -259,10 +308,15 @@ window.DemoRunner = (function () {
     if (running && token === runToken) {
       clearSpotlight();
       curProgress = 100;
-      curStepLabel = 'Hoàn tất trọn bộ 6 kịch bản minh họa! Bạn có thể bấm chọn lại bất kỳ kịch bản nào bên dưới hoặc bấm Dừng để tự thao tác.';
-      renderDock();
+      renderMiniBar();
       const cur = document.getElementById('demoCursor');
       if (cur) cur.classList.add('hidden');
+      showIntroCard(
+        'Hoàn tất 6/6 kịch bản',
+        'Đã hoàn thành trọn bộ minh họa tự động!',
+        'Toàn bộ 6 luồng nghiệp vụ cốt lõi (Pipeline AI 5 tầng, Auto-Lead & Auto-Pause, Soft-Merge & Tạo đơn, Phân quyền Che SĐT, Webhook Website & Sổ cái AI Credits – Bàn giao nhân sự) đã được trình diễn đầy đủ.',
+        true
+      );
     }
   }
 
@@ -271,27 +325,29 @@ window.DemoRunner = (function () {
     paused = false;
     runToken += 1;
     clearSpotlight();
+    hideIntro();
     const cur = document.getElementById('demoCursor');
     if (cur) cur.classList.add('hidden');
-    renderDock();
+    renderMiniBar();
   }
 
-  // Dock controls delegation
   document.addEventListener('click', (e) => {
     const cmdBtn = e.target.closest('[data-demo-cmd]');
     if (cmdBtn) {
       const cmd = cmdBtn.dataset.demoCmd;
       if (cmd === 'stop') stop();
-      else if (cmd === 'pause') { paused = !paused; renderDock(); }
+      else if (cmd === 'skip-intro') { skipIntroFlag = true; hideIntro(); }
+      else if (cmd === 'pause') { paused = !paused; renderMiniBar(); }
       else if (cmd === 'speed') {
         speed = speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1;
-        renderDock();
+        renderMiniBar();
       }
       return;
     }
     const jumpBtn = e.target.closest('[data-demo-jump]');
     if (jumpBtn) {
       const idx = parseInt(jumpBtn.dataset.demoJump, 10);
+      hideIntro();
       executeFrom(idx, idx === 0);
     }
   });
