@@ -1,6 +1,4 @@
-// Hands-free Interactive Auto-Demo Runner for all 6 CRM AI Scenarios
-// Shows a brief Stage Intro Card before each scenario, then hides completely during live actions
-// (only a tiny compact controller stays neatly inside the dark Sidebar — ZERO overlap with chat/workspace!)
+// Hands-free Interactive Auto-Demo Runner for all 6 CRM AI Scenarios (Real-World Multi-Screen Layout)
 window.DemoRunner = (function () {
   let running = false;
   let paused = false;
@@ -16,27 +14,29 @@ window.DemoRunner = (function () {
       id: 1,
       short: 'KB 1',
       title: 'Kịch bản 1/6: Pipeline AI 5 tầng (0-Credit → Chống phá Token)',
-      intro: 'Kiểm chứng lần lượt 4 lớp bảo vệ trên Hộp thư đa kênh: Trả lời mẫu FAQ 0 Credit → Chủ đề chiết khấu chuyển gợi ý chờ duyệt (-1 Credit) → Blacklist khiếu nại bật cờ đỏ (0 Credit) → Chặn Prompt Injection & tự ngắt AI bảo vệ Credits.',
+      intro: 'Mở thanh mô phỏng khách nhắn trên Hộp thư đa kênh để kiểm chứng 4 lớp: Trả lời mẫu FAQ (0 Credit) → Chủ đề chiết khấu chuyển gợi ý chờ duyệt (-1 Credit) → Khiếu nại bật cờ đỏ (0 Credit) → Chặn Prompt Injection & tự ngắt AI bảo vệ Credits.',
       steps: [
-        { click: '[data-action="nav"][data-page="inbox"]', wait: 900 },
-        { click: '[data-action="select-conv"][data-id="CONV-905"]', wait: 950 },
-        { click: '[data-action="sim-preset"][data-text*="Phí ship"]', wait: 2100 },
-        { click: '[data-action="sim-preset"][data-text*="giảm giá"]', wait: 2500 },
-        { click: '[data-action="sim-preset"][data-text*="hoàn tiền"]', wait: 2400 },
-        { click: '[data-action="select-conv"][data-id="CONV-906"]', wait: 1100 },
-        { click: '[data-action="sim-preset"][data-text*="bài thơ"]', wait: 2400 },
+        { click: '[data-action="nav"][data-page="inbox"]', wait: 850 },
+        { click: '[data-action="select-conv"][data-id="CONV-905"]', wait: 850 },
+        { click: '[data-action="toggle-sim-bar"]', wait: 750 },
+        { click: '[data-action="sim-preset"][data-text*="Phí ship"]', wait: 2000 },
+        { click: '[data-action="sim-preset"][data-text*="giảm giá"]', wait: 2400 },
+        { click: '[data-action="sim-preset"][data-text*="hoàn tiền"]', wait: 2300 },
+        { click: '[data-action="select-conv"][data-id="CONV-906"]', wait: 1000 },
+        { click: '[data-action="sim-preset"][data-text*="bài thơ"]', wait: 2300 },
+        { click: '[data-action="toggle-sim-bar"]', wait: 600 },
       ],
     },
     {
       id: 2,
       short: 'KB 2',
       title: 'Kịch bản 2/6: Tự động tạo hồ sơ khách mới & Auto-Pause AI',
-      intro: 'Giả lập khách lạ nhắn tin lần đầu → Hệ thống tự động thêm hồ sơ trạng thái "Mới nhắn" và AI trả lời đúng giá niêm yết. Sau đó nhân viên gõ tay vào ô chat → AI lập tức tự chuyển sang "Tạm dừng" tránh trả lời chồng chéo.',
+      intro: 'Giả lập khách lạ nhắn tin lần đầu → Hệ thống tự động tạo hồ sơ trạng thái "Mới nhắn" và AI trả lời đúng giá niêm yết. Khi nhân viên gõ tay vào ô chat → AI lập tức tự tạm dừng tránh trả lời chồng chéo.',
       steps: [
         { click: '[data-action="nav"][data-page="inbox"]', wait: 700 },
         { click: '[data-action="sim-new-lead"]', wait: 2200 },
-        { type: '#staffComposer', text: 'Dạ em chào anh/chị, mẫu Áo Sơ mi Oxford Xanh còn đủ size M, L, XL ạ. Em gửi ảnh cận vải cho mình xem nhé!', wait: 1100 },
-        { click: '[data-action="send-staff"]', wait: 2400 },
+        { type: '#staffComposer', text: 'Dạ em chào anh/chị, mẫu Áo Sơ mi Oxford Xanh còn đủ size M, L, XL ạ. Em gửi ảnh cận vải cho mình xem nhé!', wait: 1000 },
+        { click: '[data-action="send-staff"]', wait: 2300 },
       ],
     },
     {
@@ -45,49 +45,51 @@ window.DemoRunner = (function () {
       title: 'Kịch bản 3/6: Gộp hồ sơ trùng SĐT & Tạo đơn đồng bộ Dashboard',
       intro: 'Mở hội thoại Nguyễn Minh Anh → Xác nhận gộp an toàn (Soft-Merge) 2 đơn cũ từ Website vào hồ sơ 360°, tạo đơn chốt qua chat và xem Doanh thu thuần trên Dashboard tự động cập nhật.',
       steps: [
-        { click: '[data-action="select-conv"][data-id="CONV-901"]', wait: 1200 },
-        { click: '[data-action="confirm-merge"]', wait: 2100 },
-        { click: '[data-action="open-chat-order"]', wait: 1300 },
+        { click: '[data-action="select-conv"][data-id="CONV-901"]', wait: 1100 },
+        { click: '[data-action="confirm-merge"]', wait: 2000 },
+        { click: '[data-action="open-chat-order"]', wait: 1200 },
         { click: '[data-action="save-chat-order"]', wait: 1800 },
-        { click: '[data-action="nav"][data-page="dashboard"]', wait: 2700 },
+        { click: '[data-action="nav"][data-page="dashboard"]', wait: 2600 },
       ],
     },
     {
       id: 4,
       short: 'KB 4',
-      title: 'Kịch bản 4/6: Phân quyền chống tuồn SĐT & Luật bảo vệ khách VIP',
-      intro: 'Chuyển vai trò sang Nhân viên tư vấn để thấy SĐT tự động che (090****412) và nút Xuất CSV bị khóa quyền; thử hạ cấp khách VIP về Mới nhắn sẽ bị hệ thống chặn bảo vệ.',
+      title: 'Kịch bản 4/6: Phân quyền, Che SĐT & Luật bảo vệ khách VIP',
+      intro: 'Chuyển vai trò sang Nhân viên tư vấn → Thanh điều hướng tự ẩn mục Cài đặt Admin, cột SĐT tự che (090****412) và khóa nút Xuất CSV; thử hạ cấp khách VIP về Mới nhắn sẽ bị hệ thống chặn bảo vệ.',
       steps: [
-        { click: '[data-action="nav"][data-page="customers"]', wait: 1200 },
+        { click: '[data-action="nav"][data-page="customers"]', wait: 1100 },
         { select: '#roleSelect', value: 'STAFF', wait: 2500 },
         { click: '[data-action="select-cust"][data-id="C02"]', wait: 1400 },
-        { select: '#custStageChange', value: 'NEW_LEAD', wait: 2400 },
-        { select: '#roleSelect', value: 'BIZ_ADMIN', wait: 2000 },
+        { select: '#custStageChange', value: 'NEW_LEAD', wait: 2300 },
+        { select: '#roleSelect', value: 'BIZ_ADMIN', wait: 1900 },
       ],
     },
     {
       id: 5,
       short: 'KB 5',
-      title: 'Kịch bản 5/6: Đồng bộ đơn Website 1 chiều & Chống rớt đơn SKU lạ',
-      intro: 'Kiểm thử Webhook nhận đơn từ Website bán hàng hiện có: tiếp nhận an toàn đơn chứa SKU FlashSale ngoài danh mục AI và tự động bỏ qua tín hiệu đơn bắn lặp trùng lặp.',
+      title: 'Kịch bản 5/6: Tích hợp Webhook Website & Đồng bộ sang Đơn hàng',
+      intro: 'Vào đúng mục Cài đặt → Kênh kết nối (nơi Admin cấu hình tích hợp) để kiểm thử Webhook nhận đơn SKU ngoài danh mục & chống đơn bắn lặp trùng, sau đó quay lại trang Đơn hàng Full-width xem đơn mới đổ về.',
       steps: [
-        { click: '[data-action="nav"][data-page="orders"]', wait: 1300 },
-        { click: '[data-action="open-test-webhook"]', wait: 1200 },
-        { click: '[data-action="run-webhook"][data-mode="unmapped"]', wait: 2300 },
+        { click: '[data-action="nav"][data-page="integrations"]', wait: 1400 },
         { click: '[data-action="open-test-webhook"]', wait: 1100 },
-        { click: '[data-action="run-webhook"][data-mode="dup"]', wait: 2300 },
+        { click: '[data-action="run-webhook"][data-mode="unmapped"]', wait: 2200 },
+        { click: '[data-action="open-test-webhook"]', wait: 1000 },
+        { click: '[data-action="run-webhook"][data-mode="dup"]', wait: 2200 },
+        { click: '[data-action="nav"][data-page="orders"]', wait: 2500 },
       ],
     },
     {
       id: 6,
       short: 'KB 6',
       title: 'Kịch bản 6/6: Sổ cái AI Credits & Bàn giao nhân sự nghỉ việc',
-      intro: 'Đối soát các giao dịch AI Credits vừa phát sinh trên Sổ cái, nạp thêm gói +1.000 Credits và thực hiện Khóa – Bàn giao hàng loạt 6 hội thoại đang mở của nhân sự nghỉ việc.',
+      intro: 'Vào trang Gói dịch vụ & Credits đối soát sổ cái và nạp thêm +1.000 Credits, sau đó sang trang Nhân sự & Phân quyền thực hiện Khóa – Bàn giao hàng loạt 6 hội thoại của nhân viên nghỉ việc.',
       steps: [
-        { click: '[data-action="nav"][data-page="saas"]', wait: 1800 },
-        { click: '[data-action="open-topup"]', wait: 1200 },
-        { click: '[data-action="do-topup"][data-amt="1000"]', wait: 2100 },
-        { click: '[data-action="open-offboard"][data-id="U4"]', wait: 1600 },
+        { click: '[data-action="nav"][data-page="billing"]', wait: 1800 },
+        { click: '[data-action="open-topup"]', wait: 1100 },
+        { click: '[data-action="do-topup"][data-amt="1000"]', wait: 2000 },
+        { click: '[data-action="nav"][data-page="team"]', wait: 1600 },
+        { click: '[data-action="open-offboard"][data-id="U4"]', wait: 1500 },
         { click: '[data-action="confirm-offboard"][data-id="U4"]', wait: 2600 },
       ],
     },
@@ -119,10 +121,7 @@ window.DemoRunner = (function () {
 
   function hideIntro() {
     const o = document.getElementById('demoIntroOverlay');
-    if (o) {
-      o.classList.add('hidden');
-      o.innerHTML = '';
-    }
+    if (o) { o.classList.add('hidden'); o.innerHTML = ''; }
   }
 
   function showIntroCard(badgeText, title, desc, showDoneActions = false) {
@@ -151,10 +150,7 @@ window.DemoRunner = (function () {
   function renderMiniBar() {
     ensureOverlay();
     const m = document.getElementById('demoMiniBar');
-    if (!running) {
-      m.classList.add('hidden');
-      return;
-    }
+    if (!running) { m.classList.add('hidden'); return; }
     m.classList.remove('hidden');
     m.innerHTML = `
       <div class="demo-mini-row">
@@ -174,10 +170,7 @@ window.DemoRunner = (function () {
   }
 
   function clearSpotlight() {
-    if (lastHighlighted) {
-      lastHighlighted.classList.remove('demo-spotlight');
-      lastHighlighted = null;
-    }
+    if (lastHighlighted) { lastHighlighted.classList.remove('demo-spotlight'); lastHighlighted = null; }
   }
 
   async function sleep(ms, token, checkSkipIntro = false) {
@@ -186,10 +179,7 @@ window.DemoRunner = (function () {
     const target = Math.max(180, Math.round(ms / speed));
     while (elapsed < target) {
       if (!running || token !== runToken) return false;
-      if (checkSkipIntro && skipIntroFlag) {
-        skipIntroFlag = false;
-        return true;
-      }
+      if (checkSkipIntro && skipIntroFlag) { skipIntroFlag = false; return true; }
       if (!paused) elapsed += step;
       await new Promise(r => setTimeout(r, step));
     }
@@ -265,7 +255,6 @@ window.DemoRunner = (function () {
       const sc = SCENARIOS[sIdx];
       renderMiniBar();
 
-      // 1. Show brief Stage Intro Card (~2.4s) so viewer knows what this scenario demonstrates
       clearSpotlight();
       const cur = document.getElementById('demoCursor');
       if (cur) cur.classList.add('hidden');
@@ -275,7 +264,6 @@ window.DemoRunner = (function () {
       hideIntro();
       if (!okIntro) return;
 
-      // 2. Completely hidden during live actions — full unobstructed view of chat & workspace!
       for (let stIdx = 0; stIdx < sc.steps.length; stIdx++) {
         if (!running || token !== runToken) return;
         const st = sc.steps[stIdx];
@@ -285,15 +273,9 @@ window.DemoRunner = (function () {
         if (el) {
           await moveCursorTo(el, token);
           if (!running || token !== runToken) return;
-
-          if (st.click) {
-            el.click();
-          } else if (st.type) {
-            await typeInto(el, st.text, token);
-          } else if (st.select) {
-            el.value = st.value;
-            el.dispatchEvent(new Event('change', { bubbles: true }));
-          }
+          if (st.click) el.click();
+          else if (st.type) await typeInto(el, st.text, token);
+          else if (st.select) { el.value = st.value; el.dispatchEvent(new Event('change', { bubbles: true })); }
         }
 
         doneSteps += 1;
@@ -314,7 +296,7 @@ window.DemoRunner = (function () {
       showIntroCard(
         'Hoàn tất 6/6 kịch bản',
         'Đã hoàn thành trọn bộ minh họa tự động!',
-        'Toàn bộ 6 luồng nghiệp vụ cốt lõi (Pipeline AI 5 tầng, Auto-Lead & Auto-Pause, Soft-Merge & Tạo đơn, Phân quyền Che SĐT, Webhook Website & Sổ cái AI Credits – Bàn giao nhân sự) đã được trình diễn đầy đủ.',
+        'Toàn bộ 6 luồng nghiệp vụ cốt lõi đã được trình diễn trên cấu trúc màn hình tách bạch đúng chuẩn vận hành thực tế.',
         true
       );
     }
@@ -338,10 +320,7 @@ window.DemoRunner = (function () {
       if (cmd === 'stop') stop();
       else if (cmd === 'skip-intro') { skipIntroFlag = true; hideIntro(); }
       else if (cmd === 'pause') { paused = !paused; renderMiniBar(); }
-      else if (cmd === 'speed') {
-        speed = speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1;
-        renderMiniBar();
-      }
+      else if (cmd === 'speed') { speed = speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1; renderMiniBar(); }
       return;
     }
     const jumpBtn = e.target.closest('[data-demo-jump]');
