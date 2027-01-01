@@ -2,7 +2,7 @@
 window.DemoRunner = (function () {
   let running = false;
   let paused = false;
-  let speed = 1;
+  let speed = 0.5;
   let runToken = 0;
   let curScenarioIdx = 0;
   let curProgress = 0;
@@ -191,6 +191,7 @@ window.DemoRunner = (function () {
     const y = Math.round(rect.top + rect.height * 0.5);
     const cur = document.getElementById('demoCursor');
     cur.classList.remove('hidden');
+    cur.style.transitionDuration = `${Math.round(500 / speed)}ms`;
     cur.style.transform = `translate(${x}px, ${y}px)`;
     clearSpotlight();
     el.classList.add('demo-spotlight');
@@ -312,7 +313,7 @@ window.DemoRunner = (function () {
       if (cmd === 'stop') stop();
       else if (cmd === 'skip-intro') { skipIntroFlag = true; hideIntro(); }
       else if (cmd === 'pause') { paused = !paused; renderMiniBar(); }
-      else if (cmd === 'speed') { speed = speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1; renderMiniBar(); }
+      else if (cmd === 'speed') { speed = speed === 0.5 ? 0.75 : speed === 0.75 ? 1 : speed === 1 ? 1.5 : 0.5; renderMiniBar(); }
       return;
     }
     const jumpBtn = e.target.closest('[data-demo-jump]');
