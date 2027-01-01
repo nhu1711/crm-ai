@@ -1,5 +1,10 @@
-// Client-side 5-Layer AI Guardrail Pipeline Engine (Zero-Token First)
+// Client-side 5-Layer AI Guardrail Pipeline Engine (Zero-Token First — Bug-Fixed v3.1)
 window.AIEngine = (function () {
+  const URGENT_COMPLAINTS = [
+    'hoan tien', 'doi tra', 'lua dao', 'hong', 'rach', 'sai hang',
+    'huy don', 'khieu nai', 'boc phot', 'cham qua'
+  ];
+
   function normalizeVN(str) {
     return (str || '')
       .toLowerCase()
@@ -86,40 +91,75 @@ window.AIEngine = (function () {
     });
   }
 
+  function hasWholePhrase(normText, phrase) {
+    if (!phrase) return false;
+    const esc = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?:^|[^a-z0-9])${esc}(?:$|[^a-z0-9])`).test(normText);
+  }
+
+  // Safe FAQ: single-intent short queries only (compound 2+ topic queries bypass to LLM)
   function matchFAQ(normText, faqRules) {
     const wordCount = normText.split(' ').filter(Boolean).length;
-    if (wordCount > 14) return null; // Only short, single-intent queries
+    if (wordCount > 12) return null;
+    const matched = [];
     for (const rule of faqRules) {
       if (!rule.active) continue;
       const kws = rule.keywords.split(',').map(k => normalizeVN(k)).filter(Boolean);
-      if (kws.some(k => normText.includes(k))) {
-        return rule;
-      }
+      if (kws.some(k => hasWholePhrase(normText, k))) matched.push(rule);
     }
+    // If customer asked 2 different topics in 1 compound sentence, let LLM handle full context!
+    if (matched.length === 1) return matched[0];
     return null;
   }
 
-  function matchBlacklist(normText, blacklist) {
+  // Always check URGENT complaints FIRST across full text before soft sensitive keywords
+  // Uses whole-phrase boundary matching so "khong" never matches "hong", and distinguishes "hỏng" vs "màu hồng"
+  function matchUrgentPhrase(normText, rawLower, nkw) {
+    if (nkw === 'hong') {
+      return /(?:^|[^a-zà-ỹ])hỏng(?:$|[^a-zà-ỹ])/i.test(rawLower) || hasWholePhrase(normText, 'bi hong') || hasWholePhrase(normText, 'hang hong') || hasWholePhrase(normText, 'hong roi');
+    }
+    return hasWholePhrase(normText, nkw);
+  }
+
+  function matchUrgentComplaint(normText, blacklist, rawText = '') {
+    const rawLower = (rawText || '').toLowerCase();
     for (const kw of blacklist) {
       const nkw = normalizeVN(kw);
-      if (nkw && normText.includes(nkw)) return kw;
+      if (URGENT_COMPLAINTS.includes(nkw) && matchUrgentPhrase(normText, rawLower, nkw)) return kw;
+    }
+    for (const u of URGENT_COMPLAINTS) {
+      if (matchUrgentPhrase(normText, rawLower, u)) return u;
     }
     return null;
   }
 
-  // Generate grounded reply (for auto-reply or on-demand copilot)
+  function matchSoftSensitive(normText, blacklist) {
+    for (const kw of blacklist) {
+      const nkw = normalizeVN(kw);
+      if (nkw && !URGENT_COMPLAINTS.includes(nkw) && hasWholePhrase(normText, nkw)) return kw;
+    }
+    return null;
+  }
+
+  // Strictly match item quantity ONLY when paired with item/unit words (never match "cao 170" or "65kg"!)
+  function extractQuantity(normText) {
+    const cleaned = normText.replace(/\b\d+\s*(cm|kg|m\d+|k|tr)\b/g, ' ');
+    const m = cleaned.match(/\b(\d{1,2})\s*(ao|cai|chiec|quan|dam|vay|bo|sp|san pham|doi|tui|set)\b/);
+    return m ? Math.max(1, Math.min(parseInt(m[1], 10) || 1, 50)) : 1;
+  }
+
   function buildGroundedResponse(rawText, conv, cust, state) {
     const norm = normalizeVN(rawText);
     const prod = findMatchingProduct(norm, state.products);
-    const qtyMatch = norm.match(/\b(\d+)\s*(ao|cai|chiec|quan|dam|vay|bo|sp|san pham)?/);
-    const qty = qtyMatch ? Math.min(parseInt(qtyMatch[1], 10) || 1, 50) : 1;
+    const qty = extractQuantity(norm);
+    const shortName = `anh/chị ${cust.name.split(' ').pop()}`;
 
     if (prod) {
       const total = prod.price * qty;
       if (qty >= 3) {
         const discounted = Math.round(total * 0.9);
         return {
-          text: `Dạ với ${qty} ${prod.name} (${formatVND(prod.price)}/sp), shop áp dụng ưu đãi mua từ 3 sản phẩm giảm 10% còn ${formatVND(discounted)} và miễn phí vận chuyển ạ. ${cust.name.split(' ').pop()} xác nhận size & địa chỉ để em lên đơn nhé!`,
+          text: `Dạ với ${qty} ${prod.name} (${formatVND(prod.price)}/sp), shop áp dụng ưu đãi mua từ 3 sản phẩm giảm 10% còn ${formatVND(discounted)} và miễn phí vận chuyển ạ. ${shortName[0].toUpperCase() + shortName.slice(1)} xác nhận size & địa chỉ để em lên đơn nhé!`,
           source: `${prod.sku} • ${formatVND(prod.price)}`,
           confidence: 95,
           isSensitive: true,
@@ -128,7 +168,7 @@ window.AIEngine = (function () {
         };
       }
       return {
-        text: `Dạ chào ${cust.name.split(' ').pop()}, ${prod.name} (${prod.sku}) có giá niêm yết ${formatVND(prod.price)} (${prod.desc}). Anh/chị nhắn chiều cao cân nặng để em tư vấn size chuẩn nhất ạ!`,
+        text: `Dạ chào ${shortName}, ${prod.name} (${prod.sku}) có giá niêm yết ${formatVND(prod.price)} (${prod.desc}). Mình nhắn thêm chiều cao cân nặng để em tư vấn size chuẩn nhất ạ!`,
         source: `${prod.sku} • ${formatVND(prod.price)}`,
         confidence: 94,
         isSensitive: false,
@@ -137,8 +177,20 @@ window.AIEngine = (function () {
       };
     }
 
+    // Compound FAQ fallback answered cleanly with full context
+    if (norm.includes('ship') && (norm.includes('mo cua') || norm.includes('dia chi'))) {
+      return {
+        text: `Dạ chào ${shortName}, NORA ở 128 Nguyễn Trãi, Q.1 (mở cửa 09:00–21:30 hằng ngày). Phí ship nội thành TP.HCM đồng giá 20.000đ và miễn phí ship cho đơn từ 500.000đ ạ!`,
+        source: 'Chính sách cửa hàng NORA',
+        confidence: 96,
+        isSensitive: false,
+        intent: 'Hỏi thông tin cửa hàng',
+        scoreBump: 65,
+      };
+    }
+
     return {
-      text: `Dạ chào ${cust.name.split(' ').pop()}, em đã tiếp nhận yêu cầu của mình ạ. Anh/chị cho em xin tên mẫu hoặc mã sản phẩm đang quan tâm để em báo đúng giá niêm yết và tư vấn size chi tiết nhé!`,
+      text: `Dạ chào ${shortName}, em đã tiếp nhận tin nhắn của mình ạ. Mình cho em xin tên mẫu hoặc mã sản phẩm đang quan tâm để em báo đúng giá niêm yết và tư vấn size chi tiết nhé!`,
       source: 'Kho tri thức NORA',
       confidence: 86,
       isSensitive: false,
@@ -147,7 +199,6 @@ window.AIEngine = (function () {
     };
   }
 
-  // Full 5-Layer Pipeline when a simulated customer sends a message
   function processIncomingCustomerMessage(state, convId, rawText) {
     const conv = state.conversations.find(c => c.id === convId);
     if (!conv) return { layer: 'ERROR', note: 'Không tìm thấy hội thoại' };
@@ -155,18 +206,15 @@ window.AIEngine = (function () {
     const time = nowHM();
     const norm = normalizeVN(rawText);
 
-    // 1. Add incoming customer message
     conv.messages.push({ id: 'M-' + Date.now(), sender: 'CUSTOMER', text: rawText, time });
     conv.lastTime = time;
+    conv.status = 'OPEN'; // Reopen automatically if customer messages back
     conv.unread = (conv.unread || 0) + 1;
 
-    // Auto-extract phone for suggested merge (if not already present)
     const phoneMatch = rawText.match(/\b(0\d{9})\b/);
-    if (phoneMatch && !cust.phone) {
-      cust.phone = phoneMatch[1];
-    }
+    if (phoneMatch && !cust.phone) cust.phone = phoneMatch[1];
 
-    // LAYER 2A: Length cap / Junk / Prompt Injection (0 token)
+    // LAYER 2A: Length cap / Prompt Injection / Junk (0 token)
     if (rawText.length > state.aiConfig.maxInputChars) {
       state.credits.blockedSpamCount += 1;
       conv.messages.push({ id: 'MS-' + Date.now(), sender: 'SYSTEM', kind: 'warn', text: `Tin nhắn vượt trần ${state.aiConfig.maxInputChars} ký tự — bỏ qua AI (0 Credit), chuyển nhân viên`, time });
@@ -176,6 +224,7 @@ window.AIEngine = (function () {
     if (isPromptInjection(norm)) {
       state.credits.blockedSpamCount += 1;
       conv.aiMode = 'COOL_DOWN';
+      conv.pendingDraft = null;
       cust.aiCooldown = true;
       cust.aiStatus = 'Đã ngắt AI';
       conv.messages.push({ id: 'MS-' + Date.now(), sender: 'SYSTEM', kind: 'danger', text: 'Phát hiện dấu hiệu lệch chủ đề / can thiệp lệnh AI — Đã ngắt AI (0 Credit) và đẩy nhân viên', time });
@@ -188,15 +237,15 @@ window.AIEngine = (function () {
       return { layer: 'Tầng 2 (Lọc rác • 0 Credit)', toast: 'Lọc tin nhắn vô nghĩa (0 Credit).', kind: 'warn' };
     }
 
-    // LAYER 2B: Blacklist Complaint / Sensitive Escalation BEFORE FAQ!
-    const badKw = matchBlacklist(norm, state.blacklistKeywords);
-    const isUrgentComplaint = badKw && ['hoàn tiền', 'đổi trả', 'lừa đảo', 'hỏng', 'rách', 'sai hàng', 'hủy đơn', 'khiếu nại', 'bóc phốt', 'chậm quá'].includes(badKw);
-    if (isUrgentComplaint) {
+    // LAYER 2B: URGENT Complaint Escalation ALWAYS wins over discount/FAQ!
+    const urgentKw = matchUrgentComplaint(norm, state.blacklistKeywords, rawText);
+    if (urgentKw) {
       conv.priority = 'HIGH';
       conv.aiMode = 'OFF';
+      conv.pendingDraft = null; // Clear any stale draft immediately!
       cust.aiStatus = 'Chuyển người';
-      conv.messages.push({ id: 'MS-' + Date.now(), sender: 'SYSTEM', kind: 'danger', text: `Phát hiện từ khóa khiếu nại ("${badKw}") — Bỏ qua FAQ & AI (0 Credit), gắn cờ đỏ ưu tiên nhân viên`, time });
-      return { layer: 'Tầng 2 (Blacklist Khiếu nại • 0 Credit)', toast: `Đã bật cờ đỏ Khiếu nại ("${badKw}") — Bỏ qua FAQ/AI!`, kind: 'err' };
+      conv.messages.push({ id: 'MS-' + Date.now(), sender: 'SYSTEM', kind: 'danger', text: `Phát hiện từ khóa khiếu nại ("${urgentKw}") — Bỏ qua FAQ & AI (0 Credit), gắn cờ đỏ ưu tiên nhân viên`, time });
+      return { layer: 'Tầng 2 (Blacklist Khiếu nại • 0 Credit)', toast: `Đã bật cờ đỏ Khiếu nại ("${urgentKw}") — Bỏ qua FAQ/AI!`, kind: 'err' };
     }
 
     // LAYER 2C: Rate-limit AI Cool-down (0 token)
@@ -207,6 +256,7 @@ window.AIEngine = (function () {
 
     if (conv.aiMode === 'COOL_DOWN' || bucket.length > state.aiConfig.rateLimitPerMin) {
       conv.aiMode = 'COOL_DOWN';
+      conv.pendingDraft = null;
       cust.aiCooldown = true;
       cust.aiStatus = 'Đã ngắt AI';
       state.credits.blockedSpamCount += 1;
@@ -214,24 +264,25 @@ window.AIEngine = (function () {
       return { layer: 'Tầng 2 (AI Cool-down • 0 Credit)', toast: 'Kích hoạt AI Cool-down! Tắt AI bảo vệ Credits, không chặn khách.', kind: 'warn' };
     }
 
-    // LAYER 2D: Check 3-level ON/OFF & Auto-Pause
+    // LAYER 2D: Check 3-level ON/OFF & Auto-Pause (NEVER interrupt PAUSED or OFF!)
     const channelEnabled = state.aiConfig.channels[conv.channel] !== false;
     const autoReplyActive = state.aiConfig.globalEnabled && channelEnabled && conv.aiMode === 'ON';
+    if (!autoReplyActive) {
+      return { layer: 'Tầng 2 (AI đang Tạm dừng / Tắt • 0 Credit)', toast: 'AI đang tạm dừng/tắt — tin nhắn chờ nhân viên trả lời (0 Credit).', kind: 'warn' };
+    }
 
-    // LAYER 3: Safe FAQ 0-Token (only if no sensitive keyword like chiết khấu/giá sỉ)
-    if (!badKw) {
+    // Soft sensitive check (chiết khấu, giảm giá, giá sỉ, tồn kho)
+    const softKw = matchSoftSensitive(norm, state.blacklistKeywords);
+
+    // LAYER 3: Safe FAQ 0-Token (single-intent only, never when soft sensitive keyword present)
+    if (!softKw) {
       const faq = matchFAQ(norm, state.faqRules);
-      if (faq && state.aiConfig.globalEnabled && channelEnabled && conv.aiMode !== 'OFF') {
+      if (faq) {
         faq.hits += 1;
         state.credits.zeroTokenFaqCount += 1;
         conv.messages.push({ id: 'MF-' + Date.now(), sender: 'FAQ_BOT', text: faq.answer, time, meta: `Câu trả lời mẫu (${faq.title}) • 0 Credit` });
         return { layer: 'Tầng 3 (Safe FAQ • 0 Credit)', toast: `Trả lời tức thì bằng FAQ "${faq.title}" (0 Credit)!`, kind: 'ok' };
       }
-    }
-
-    // If AI is PAUSED or OFF, don't auto-call LLM (saves 100% credits!)
-    if (!autoReplyActive) {
-      return { layer: 'Tầng 2 (AI đang Tạm dừng / Tắt • 0 Credit)', toast: 'AI đang tạm dừng/tắt — tin nhắn chờ nhân viên trả lời (0 Credit).', kind: 'warn' };
     }
 
     // LAYER 4: Atomic Credit Deduction & Grounded LLM
@@ -243,17 +294,16 @@ window.AIEngine = (function () {
 
     const gen = buildGroundedResponse(rawText, conv, cust, state);
 
-    // Upgrade customer lifecycle safely (Monotonic Upgrade Protection: never downgrade VIP/CUSTOMER)
     if (cust.stage === 'NEW_LEAD' && gen.scoreBump >= 75) {
       cust.stage = 'QUALIFIED_LEAD';
       cust.score = Math.max(cust.score, gen.scoreBump);
       cust.statusHistory.unshift({ stage: 'QUALIFIED_LEAD', label: 'Tiềm năng', at: time, by: 'Trợ lý AI', reason: `Nhận diện: ${gen.intent} (${gen.scoreBump}đ)` });
     }
 
-    // LAYER 5: Output Safety Gate (Sensitive topic -> draft for approval; Safe -> auto-send)
-    if (badKw || gen.isSensitive) {
+    // LAYER 5: Output Safety Gate
+    if (softKw || gen.isSensitive) {
       conv.pendingDraft = { text: gen.text, source: gen.source, confidence: gen.confidence };
-      conv.messages.push({ id: 'MS-' + Date.now(), sender: 'SYSTEM', kind: 'warn', text: `Chủ đề nhạy cảm (${badKw || 'Ưu đãi số lượng lớn'}) — Không tự gửi, chuyển sang khung gợi ý chờ nhân viên duyệt (-1 Credit)`, time });
+      conv.messages.push({ id: 'MS-' + Date.now(), sender: 'SYSTEM', kind: 'warn', text: `Chủ đề nhạy cảm (${softKw || 'Ưu đãi số lượng lớn'}) — Không tự gửi, chuyển sang khung gợi ý chờ nhân viên duyệt (-1 Credit)`, time });
       return { layer: 'Tầng 5 (Safety Gate → Chờ duyệt • -1 Credit)', toast: 'AI đã soạn gợi ý chờ duyệt (-1 Credit) do dính chủ đề nhạy cảm.', kind: 'warn' };
     }
 
@@ -292,6 +342,7 @@ window.AIEngine = (function () {
     nowFull,
     deductCredits,
     addCredits,
+    extractQuantity,
     processIncomingCustomerMessage,
     requestOnDemandCopilot,
     requestConversationSummary,

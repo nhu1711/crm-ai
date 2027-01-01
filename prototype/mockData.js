@@ -40,7 +40,7 @@ window.createInitialState = function createInitialState() {
 
   const STAGE_META = {
     NEW_LEAD: { label: 'Mới nhắn', dot: 'd-blue', order: 1 },
-    QUALIFIED_LEAD: { label: 'Tiềm năng', dot: 'd-amber', order: 2 },
+    QUALIFIED_LEAD: { label: 'Tiềm năng', dot: 'd-sky', order: 2 },
     CUSTOMER: { label: 'Đã mua', dot: 'd-green', order: 3 },
     LOYAL_VIP: { label: 'Thân thiết VIP', dot: 'd-dark', order: 4 },
     AT_RISK: { label: 'Nguy cơ rời bỏ', dot: 'd-amber', order: 5 },
@@ -129,10 +129,10 @@ window.createInitialState = function createInitialState() {
 
   // 48 Realistic Orders across last 30 days (with Snapshot prices & mixed statuses)
   const orderSpecs = [
-    // Featured orders
+    // Featured orders (Note: C01 Nguyễn Minh Anh intentionally has 0 orders before merge/checkout!)
     { code: '#WEB-2049', cid: 'C02', source: 'WEB_SYNC', channel: 'web', status: 'COMPLETED', daysAgo: 0, items: [{ pid: 'P01', qty: 2 }, { pid: 'P02', qty: 1 }] },
-    { code: '#CRM-8812', cid: 'C01', source: 'CRM_CHAT_DRAFT', channel: 'fb', status: 'NEW', daysAgo: 0, discount: 160000, staff: 'Trần Thị Tố Như', items: [{ pid: 'P01', qty: 5 }] },
-    { code: '#WEB-2048', cid: 'C03', source: 'WEB_SYNC', channel: 'zalo', status: 'SHIPPING', daysAgo: 1, items: [{ pid: 'P02', qty: 1 }, { pid: 'P04', qty: 1 }] },
+    { code: '#CRM-8812', cid: 'C20', source: 'CRM_CHAT_DRAFT', channel: 'fb', status: 'CONFIRMED', daysAgo: 0, discount: 160000, staff: 'Trần Thị Tố Như', items: [{ pid: 'P01', qty: 5 }] },
+    { code: '#WEB-2048', cid: 'C03', source: 'WEB_SYNC', channel: 'web', status: 'SHIPPING', daysAgo: 1, items: [{ pid: 'P02', qty: 1 }, { pid: 'P04', qty: 1 }] },
     { code: '#WEB-2045', cid: 'C07', source: 'WEB_SYNC', channel: 'web', status: 'RETURNED', daysAgo: 2, returnReason: 'Chật eo', items: [{ pid: 'P03', qty: 1 }] },
     { code: '#WEB-2041', cid: 'C08', source: 'WEB_SYNC', channel: 'web', status: 'COMPLETED', daysAgo: 2, items: [{ pid: null, sku: 'FLSH-99', name: 'Áo Khoác FlashSale Giới Hạn', cat: 'Áo khoác', price: 690000, qty: 1 }] },
     // 43 more orders across 30 days for rich Dashboard trends, Net Orders, Return rate > 15% on P03
@@ -184,23 +184,36 @@ window.createInitialState = function createInitialState() {
   const baseDate = new Date(2026, 11, 29, 14, 15);
   const fmtDate = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 
+  const sampleAddresses = [
+    '128 Nguyễn Trãi, Q.1, TP.HCM',
+    '45 Lê Văn Sỹ, Q.3, TP.HCM',
+    '82 Phan Xích Long, Phú Nhuận, TP.HCM',
+    '19 Nguyễn Thị Minh Khai, Q.1, TP.HCM',
+    '210 Cầu Giấy, Hà Nội',
+    '54 Trần Phú, Hải Châu, Đà Nẵng',
+  ];
+  const sampleSizes = ['S', 'M', 'L', 'XL'];
+
   const orders = orderSpecs.map((os, idx) => {
     const dt = new Date(baseDate.getTime() - os.daysAgo * 86400000 - idx * 1200000);
-    const items = os.items.map(it => {
+    const items = os.items.map((it, iIdx) => {
+      const sz = sampleSizes[(idx + iIdx) % sampleSizes.length];
       if (it.pid) {
         const p = products.find(x => x.id === it.pid);
-        return { productId: p.id, sku: p.sku, name: p.name, category: p.category, unitPrice: p.price, qty: it.qty, lineTotal: p.price * it.qty };
+        return { productId: p.id, sku: p.sku, name: p.name, category: p.category, size: sz, unitPrice: p.price, qty: it.qty, lineTotal: p.price * it.qty };
       }
-      return { productId: null, sku: it.sku, name: it.name, category: it.cat, unitPrice: it.price, qty: it.qty, lineTotal: it.price * it.qty, unmapped: true };
+      return { productId: null, sku: it.sku, name: it.name, category: it.cat, size: 'M', unitPrice: it.price, qty: it.qty, lineTotal: it.price * it.qty, unmapped: true };
     });
     const subtotal = items.reduce((s, x) => s + x.lineTotal, 0);
     const discount = os.discount || 0;
+    // Strict channel integrity: WEB_SYNC orders ALWAYS come from 'web'
+    const realChannel = os.source === 'WEB_SYNC' ? 'web' : os.channel;
     return {
       id: `ORD-${100 + idx}`,
       code: os.code,
       customerId: os.cid,
       source: os.source,
-      channel: os.channel,
+      channel: realChannel,
       status: os.status,
       daysAgo: os.daysAgo,
       dateStr: fmtDate(dt),
@@ -210,6 +223,9 @@ window.createInitialState = function createInitialState() {
       total: Math.max(0, subtotal - discount),
       returnReason: os.returnReason || '',
       staffName: os.staff || '',
+      paymentMethod: idx % 3 === 0 ? 'Chuyển khoản QR' : 'COD (Thanh toán khi nhận)',
+      shippingAddress: sampleAddresses[idx % sampleAddresses.length],
+      trackingCode: os.status === 'SHIPPING' || os.status === 'COMPLETED' ? `GHN-${88400 + idx}` : 'Chưa tạo vận đơn',
     };
   });
 
