@@ -242,15 +242,13 @@
         </button>
 
         ${canAccessPage('billing') ? `
-        <div class="sb-credits" data-action="nav" data-page="billing" title="Xem chi tiết sổ cái AI Credits">
-          <div class="sb-cr-row"><span>AI Credits còn lại</span><strong style="color:#f9fafb;">${state.credits.balance.toLocaleString('vi-VN')} Cr</strong></div>
+        <div class="sb-credits" data-action="nav" data-page="billing" title="Xem sổ cái AI Credits (Tiết kiệm ~${savedPct}% nhờ FAQ 0-Cr)">
+          <div class="sb-cr-row"><span>AI Credits</span><strong style="color:#f9fafb;">${state.credits.balance.toLocaleString('vi-VN')} Cr</strong></div>
           <div class="sb-bar"><div class="sb-fill ${fillCls}" style="width:${remPct}%;"></div></div>
-          <div style="font-size:10.5px;color:#9ca3af;">Đã tiết kiệm ~${savedPct}% nhờ FAQ 0-Cr</div>
         </div>` : ''}
 
         <div class="role-switcher">
-          <label for="roleSelect">Vai trò trải nghiệm</label>
-          <select id="roleSelect" class="role-select">
+          <select id="roleSelect" class="role-select" title="Chuyển vai trò trải nghiệm">
             <option value="BIZ_ADMIN" ${state.role === 'BIZ_ADMIN' ? 'selected' : ''}>Quản trị cửa hàng</option>
             <option value="MANAGER" ${state.role === 'MANAGER' ? 'selected' : ''}>Quản lý đội ngũ</option>
             <option value="STAFF" ${state.role === 'STAFF' ? 'selected' : ''}>Nhân viên tư vấn</option>
@@ -384,11 +382,12 @@
 
       const msgsHtml = activeConv.messages.map(m => {
         if (m.sender === 'SYSTEM') return `<div class="sys-note ${m.kind === 'danger' ? 'danger' : ''}">${I.alert}<span>${esc(m.text)}</span></div>`;
-        if (m.sender === 'NOTE') return `<div class="msg m-note"><div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:3px;font-size:11px;color:#b45309;font-weight:700;"><span>Ghi chú nội bộ • ${esc(m.staffName || '')} (Khách không thấy)</span><span>${esc(m.time)}</span></div>${maskPhonesInText(m.text)}</div>`;
-        if (m.sender === 'CUSTOMER') return `<div class="msg m-in"><div class="xs" style="margin-bottom:3px;">${esc(activeCust.name)} • ${esc(m.time)}${m.meta ? ` (${esc(m.meta)})` : ''}</div>${maskPhonesInText(m.text)}</div>`;
-        if (m.sender === 'FAQ_BOT') return `<div class="msg m-faq"><div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;"><span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:#047857;">${I.zap} ${esc(m.meta || 'Câu trả lời mẫu • 0 Credit')}</span><span class="xs">${esc(m.time)}</span></div>${maskPhonesInText(m.text)}</div>`;
-        if (m.sender === 'AI') return `<div class="msg m-ai"><div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;"><span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:#1d4ed8;">${I.spark} ${esc(m.meta || 'AI Tự động • -1 Credit')}</span><span class="xs">${esc(m.time)}</span></div>${maskPhonesInText(m.text)}</div>`;
-        return `<div class="msg m-staff"><div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:3px;font-size:11px;color:#9ca3af;"><span>${esc(m.staffName || 'Nhân viên')}${m.meta ? ` • ${esc(m.meta)}` : ''}</span><span>${esc(m.time)}</span></div>${maskPhonesInText(m.text)}</div>`;
+        if (m.sender === 'NOTE') return `<div class="msg m-note"><div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:3px;font-size:11px;color:#b45309;font-weight:700;"><span>Ghi chú nội bộ • ${esc((m.staffName || '').split(' ').slice(-2).join(' '))}</span><span>${esc(m.time)}</span></div>${maskPhonesInText(m.text)}</div>`;
+        if (m.sender === 'CUSTOMER') return `<div class="msg m-in">${maskPhonesInText(m.text)}<div class="xs" style="margin-top:4px;font-size:10.5px;">${esc(m.time)}</div></div>`;
+        if (m.sender === 'FAQ_BOT') return `<div class="msg m-faq"><div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;"><span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:#047857;">${I.zap} FAQ • 0 Cr</span><span class="xs">${esc(m.time)}</span></div>${maskPhonesInText(m.text)}</div>`;
+        if (m.sender === 'AI') return `<div class="msg m-ai"><div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:4px;"><span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:#1d4ed8;">${I.spark} AI • -1 Cr</span><span class="xs">${esc(m.time)}</span></div>${maskPhonesInText(m.text)}</div>`;
+        const shortStaff = (m.staffName || 'Nhân viên').split(' ').slice(-2).join(' ');
+        return `<div class="msg m-staff">${maskPhonesInText(m.text)}<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;font-size:10.5px;color:#94a3b8;"><span>${esc(shortStaff)} • ${esc(m.time)}</span></div></div>`;
       }).join('');
 
       const simBarHtml = ui.showSimBar ? `
@@ -415,8 +414,8 @@
       const draftHtml = activeConv.pendingDraft ? `
         <div class="copilot-bar">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;">
-            <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#111827;">${I.spark} Gợi ý phản hồi từ Trợ lý AI <span class="xs" style="font-weight:500;">(${esc(activeConv.pendingDraft.source)})</span></span>
-            <span class="xs">Tin cậy ${activeConv.pendingDraft.confidence}%</span>
+            <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#111827;">${I.spark} Gợi ý AI <span class="xs" style="font-weight:500;">• ${esc(activeConv.pendingDraft.source)}</span></span>
+            <span class="xs">${activeConv.pendingDraft.confidence}%</span>
           </div>
           <div style="font-size:12.5px;color:#374151;line-height:1.45;margin-bottom:8px;">${esc(activeConv.pendingDraft.text)}</div>
           <div style="display:flex;gap:7px;">
@@ -434,10 +433,9 @@
             <span class="chip">${channelIcon(activeConv.channel)} ${channelLabel(activeConv.channel)}</span>
             <span class="chip ${activeConv.windowOk ? 'chip-green' : 'chip-red'}">${I.clock} ${esc(activeConv.windowText)}</span>
           </div>
-          <div style="display:flex;align-items:center;gap:7px;flex-shrink:0;">
-            <span class="xs" style="font-weight:600;color:#374151;white-space:nowrap;">AI</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+            <span class="xs" style="font-weight:600;color:#475569;white-space:nowrap;">AI: ${swLbl}</span>
             <button class="switch-btn ${swCls}" data-action="toggle-conv-ai" title="Bật/tắt AI tự động"></button>
-            <span class="chip ${swChip}">${swLbl}</span>
             <button class="btn btn-white btn-xs" data-action="toggle-resolve" title="Đóng hoặc mở lại hội thoại">${activeConv.status === 'OPEN' ? `${I.check} Đã xử lý` : 'Mở lại'}</button>
           </div>
         </div>
@@ -476,33 +474,31 @@
       `;
 
       const mergeCard = activeCust.mergeSuggestion ? `
-        <div class="r-sec">
-          <div style="background:#ffffff;border:1px solid #fde68a;border-radius:9px;padding:11px 12px;">
-            <div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#92400e;margin-bottom:4px;">${I.merge} Trùng SĐT với hồ sơ khác</div>
-            <div class="xs" style="line-height:1.4;color:#4b5563;margin-bottom:8px;">Trùng với <strong>${esc(activeCust.mergeSuggestion.targetName)}</strong> (${activeCust.mergeSuggestion.ordersCount} đơn cũ). Xác nhận gộp lịch sử mua hàng?</div>
-            <div style="display:flex;gap:6px;">
-              <button class="btn btn-primary btn-sm" style="flex:1;" data-action="confirm-merge" data-cid="${activeCust.id}">Xác nhận gộp</button>
-              <button class="btn btn-white btn-sm" data-action="ignore-merge" data-cid="${activeCust.id}">Bỏ qua</button>
-            </div>
+        <div class="r-sec" style="border-color:#fde68a;background:#fffbeb;">
+          <div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#92400e;margin-bottom:4px;">${I.merge} Trùng SĐT</div>
+          <div class="xs" style="line-height:1.4;color:#4b5563;margin-bottom:8px;"><strong>${esc(activeCust.mergeSuggestion.targetName)}</strong> (${activeCust.mergeSuggestion.ordersCount} đơn Web)</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-primary btn-sm" style="flex:1;" data-action="confirm-merge" data-cid="${activeCust.id}">Xác nhận gộp</button>
+            <button class="btn btn-white btn-sm" data-action="ignore-merge" data-cid="${activeCust.id}">Bỏ qua</button>
           </div>
         </div>` : '';
 
       const tasksHtml = activeCust.careTasks.length ? activeCust.careTasks.map(t => `
-        <div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;font-size:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
           <div style="${t.done ? 'text-decoration:line-through;opacity:0.6;' : ''}">
-            <div style="font-weight:600;color:#111827;">${esc(t.title)}</div>
-            <div class="xs" style="margin-top:2px;">Hạn ${esc(t.due)} • ${esc(t.staffName)}</div>
+            <div style="font-weight:600;color:#0f172a;">${esc(t.title)}</div>
+            <div class="xs" style="margin-top:2px;">${esc(t.due)} • ${esc(t.staffName.split(' ').slice(-2).join(' '))}</div>
           </div>
           <button class="btn btn-xs ${t.done ? 'btn-subtle' : 'btn-white'}" data-action="toggle-task" data-cid="${activeCust.id}" data-tid="${t.id}">${t.done ? 'Xong' : 'Đánh dấu'}</button>
-        </div>`).join('') : '<div class="xs">Chưa có lịch nhắc chăm sóc.</div>';
+        </div>`).join('') : '<div class="xs">Chưa có lịch nhắc.</div>';
 
       rightHtml = `
-        <div class="r-sec" style="background:#ffffff;">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-            <div class="ava" style="width:38px;height:38px;font-size:13px;background:${activeCust.avatarBg};color:${activeCust.avatarFg};">${activeCust.initials}</div>
+        <div class="r-sec">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+            <div class="ava" style="width:36px;height:36px;font-size:12.5px;background:${activeCust.avatarBg};color:${activeCust.avatarFg};">${activeCust.initials}</div>
             <div style="min-width:0;">
               <div style="font-weight:700;font-size:14px;">${esc(activeCust.name)}</div>
-              <div class="xs">Tiếp nhận: ${esc(activeCust.created)}</div>
+              <div class="xs">${maskPhone(activeCust.phone)}</div>
             </div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:12.5px;">
@@ -510,14 +506,10 @@
             <span class="status-dot"><span class="dot ${stMeta.dot}"></span>${stMeta.label} (${activeCust.score}đ)</span>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:12.5px;">
-            <span class="muted">Số điện thoại</span>
-            <span>${maskPhone(activeCust.phone)}</span>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:12.5px;">
             <span class="muted">Đã mua</span>
             <strong>${cStats.count} đơn • ${fmtVND(cStats.spent)}</strong>
           </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0 2px 0;font-size:12.5px;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0 0 0;font-size:12.5px;gap:8px;">
             <span class="muted">Phụ trách</span>
             <select id="convAssignSelect" class="select" style="height:26px;font-size:11.5px;padding:0 6px;max-width:165px;" data-conv="${activeConv.id}">
               <option value="">Chưa gán</option>
@@ -527,7 +519,7 @@
         </div>
         ${mergeCard}
         <div class="r-sec">
-          <div class="r-lbl">Đơn hàng gần đây (${cOrders.length})</div>
+          <div class="r-lbl">Đơn gần đây (${cOrders.length})</div>
           <div style="display:flex;flex-direction:column;gap:5px;">
             ${cOrders.length ? cOrders.slice(0, 3).map(o => `
               <button class="btn btn-white btn-sm" style="width:100%;justify-content:space-between;height:auto;padding:6px 9px;" data-action="open-order-detail" data-id="${o.id}">
@@ -537,12 +529,12 @@
           </div>
         </div>
         <div class="r-sec">
-          <div class="r-lbl">Nhãn khách hàng</div>
+          <div class="r-lbl">Nhãn</div>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">${activeCust.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
         </div>
-        <div class="r-sec" style="border-bottom:none;">
+        <div class="r-sec">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <div class="r-lbl" style="margin:0;">Lịch nhắc chăm sóc</div>
+            <div class="r-lbl" style="margin:0;">Lịch nhắc</div>
             <button class="btn btn-white btn-xs" data-action="open-add-task">${I.plus} Thêm</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:7px;">${tasksHtml}</div>
@@ -622,7 +614,7 @@
         </table>
       </div>
       <div class="pager">
-        <span>Hiển thị ${pageRows.length} / ${filtered.length} hồ sơ (Trang ${ui.custPage}/${totalPages})</span>
+        <span>${pageRows.length ? `${(ui.custPage - 1) * pageSize + 1}–${(ui.custPage - 1) * pageSize + pageRows.length} / ${filtered.length}` : '0'}</span>
         <div style="display:flex;gap:6px;">
           <button class="btn btn-white btn-xs" data-action="cust-page" data-dir="-1" ${ui.custPage <= 1 ? 'disabled' : ''}>Trước</button>
           <button class="btn btn-white btn-xs" data-action="cust-page" data-dir="1" ${ui.custPage >= totalPages ? 'disabled' : ''}>Sau</button>
@@ -638,13 +630,10 @@
 
     const canExport = state.role === 'BIZ_ADMIN';
     header.innerHTML = `
-      <div>
-        <div class="page-title">Khách hàng</div>
-        <div class="page-sub">Quản lý hồ sơ 360° tự động đồng bộ từ các kênh tương tác</div>
-      </div>
+      <div class="page-title">Khách hàng</div>
       <div class="head-actions">
         <button class="btn btn-primary" data-action="export-customers" ${!canExport ? 'disabled title="Chỉ Quản trị cửa hàng được xuất danh sách SĐT"' : ''}>
-          ${canExport ? I.download : I.lock} ${canExport ? 'Xuất danh sách (.CSV)' : 'Xuất danh sách (Không đủ quyền)'}
+          ${canExport ? I.download : I.lock} ${canExport ? 'Xuất CSV' : 'Khóa xuất CSV'}
         </button>
       </div>
     `;
@@ -821,7 +810,7 @@
         </table>
       </div>
       <div class="pager">
-        <span>Hiển thị ${rows.length} / ${filtered.length} đơn hàng (Trang ${ui.ordPage}/${totalPages}) • Nhấp vào đơn để xem chi tiết</span>
+        <span>${rows.length ? `${(ui.ordPage - 1) * pageSize + 1}–${(ui.ordPage - 1) * pageSize + rows.length} / ${filtered.length}` : '0'}</span>
         <div style="display:flex;gap:6px;">
           <button class="btn btn-white btn-xs" data-action="ord-page" data-dir="-1" ${ui.ordPage <= 1 ? 'disabled' : ''}>Trước</button>
           <button class="btn btn-white btn-xs" data-action="ord-page" data-dir="1" ${ui.ordPage >= totalPages ? 'disabled' : ''}>Sau</button>
@@ -842,10 +831,7 @@
     const cntBad = state.orders.filter(o => o.status === 'RETURNED' || o.status === 'CANCELLED').length;
 
     header.innerHTML = `
-      <div>
-        <div class="page-title">Đơn hàng</div>
-        <div class="page-sub">Theo dõi đơn đồng bộ từ Website và đơn chốt qua hội thoại đa kênh</div>
-      </div>
+      <div class="page-title">Đơn hàng</div>
       <div class="head-actions">
         ${canAccessPage('integrations') ? `<button class="btn btn-white btn-sm" data-action="nav" data-page="integrations"><span class="dot d-green"></span> Website: Đang đồng bộ</button>` : ''}
         <button class="btn btn-primary" data-action="open-chat-order">${I.plus} Tạo đơn chốt qua chat</button>
@@ -854,10 +840,10 @@
 
     body.innerHTML = `
       <div class="kpi-row">
-        <div class="kpi"><div class="kpi-top"><span>Tổng đơn hàng</span></div><div class="kpi-num">${cntAll}</div><div class="kpi-foot">Đồng bộ tự động &amp; chốt qua chat</div></div>
-        <div class="kpi"><div class="kpi-top"><span>Chờ xử lý / Đang giao</span></div><div class="kpi-num">${cntNew + cntShip}</div><div class="kpi-foot">${cntNew} mới/xác nhận • ${cntShip} đang giao</div></div>
-        <div class="kpi"><div class="kpi-top"><span>Hoàn thành</span><span class="up">Thực thu</span></div><div class="kpi-num">${cntDone}</div><div class="kpi-foot">Tính vào doanh thu thuần</div></div>
-        <div class="kpi"><div class="kpi-top"><span>Hoàn / Hủy</span></div><div class="kpi-num" style="color:#b91c1c;">${cntBad}</div><div class="kpi-foot">Loại khỏi doanh thu thực</div></div>
+        <div class="kpi"><div class="kpi-top"><span>Tổng đơn hàng</span></div><div class="kpi-num">${cntAll}</div></div>
+        <div class="kpi"><div class="kpi-top"><span>Chờ xử lý / Đang giao</span></div><div class="kpi-num">${cntNew + cntShip}</div><div class="kpi-foot">${cntNew} mới • ${cntShip} đang giao</div></div>
+        <div class="kpi"><div class="kpi-top"><span>Hoàn thành</span><span class="up">Thực thu</span></div><div class="kpi-num">${cntDone}</div></div>
+        <div class="kpi"><div class="kpi-top"><span>Hoàn / Hủy</span></div><div class="kpi-num" style="color:#b91c1c;">${cntBad}</div></div>
       </div>
 
       <div class="panel" style="display:flex;flex-direction:column;overflow:hidden;flex:1;">
@@ -904,23 +890,22 @@
     wrap.innerHTML = `
       <div style="flex:1;overflow-y:auto;">
         <table>
-          <thead><tr><th>Mã SKU</th><th>Tên sản phẩm</th><th>Danh mục</th><th>Ghi chú tư vấn &amp; chọn size</th><th style="text-align:right;">Giá niêm yết</th><th style="text-align:right;">Hỏi chat</th><th>Nguồn</th></tr></thead>
+          <thead><tr><th>Mã SKU</th><th>Tên sản phẩm</th><th>Danh mục</th><th>Ghi chú tư vấn &amp; size</th><th style="text-align:right;">Giá niêm yết</th><th style="text-align:right;">Hỏi chat</th></tr></thead>
           <tbody>
             ${rows.map(p => `
               <tr class="${canEdit ? 'clickable' : ''}" ${canEdit ? `data-action="open-edit-product" data-id="${p.id}" title="Nhấp để sửa giá / ghi chú tư vấn"` : ''}>
                 <td class="mono"><strong>${esc(p.sku)}</strong></td>
                 <td><strong>${esc(p.name)}</strong></td>
                 <td><span class="chip">${esc(p.category)}</span></td>
-                <td class="xs" style="max-width:260px;">${esc(p.desc)}</td>
+                <td class="xs" style="max-width:300px;">${esc(p.desc)}</td>
                 <td style="text-align:right;font-weight:700;white-space:nowrap;">${fmtVND(p.price)}</td>
                 <td style="text-align:right;white-space:nowrap;" class="muted">${p.chatMentions}</td>
-                <td class="xs" style="white-space:nowrap;">${esc(p.source)}</td>
               </tr>`).join('')}
           </tbody>
         </table>
       </div>
       <div class="pager">
-        <span>Hiển thị ${rows.length} / ${filtered.length} sản phẩm (Trang ${ui.prodPage}/${totalPages})${canEdit ? ' • Nhấp vào dòng để sửa giá & ghi chú AI' : ''}</span>
+        <span>${rows.length ? `${(ui.prodPage - 1) * pageSize + 1}–${(ui.prodPage - 1) * pageSize + rows.length} / ${filtered.length} SKU` : '0 SKU'}</span>
         <div style="display:flex;gap:6px;">
           <button class="btn btn-white btn-xs" data-action="prod-page" data-dir="-1" ${ui.prodPage <= 1 ? 'disabled' : ''}>Trước</button>
           <button class="btn btn-white btn-xs" data-action="prod-page" data-dir="1" ${ui.prodPage >= totalPages ? 'disabled' : ''}>Sau</button>
@@ -938,10 +923,7 @@
     const categories = ['ALL', ...Array.from(new Set(state.products.map(p => p.category)))];
 
     header.innerHTML = `
-      <div>
-        <div class="page-title">Danh mục sản phẩm</div>
-        <div class="page-sub">Bảng giá và ghi chú tư vấn chuẩn cho AI (ngoài phạm vi quản lý tồn kho WMS)</div>
-      </div>
+      <div class="page-title">Danh mục sản phẩm</div>
       <div class="head-actions">
         <button class="btn btn-primary" data-action="open-add-product" ${!canEdit ? 'disabled' : ''}>${I.plus} Thêm sản phẩm</button>
       </div>
@@ -974,10 +956,7 @@
 
     const canExport = state.role !== 'STAFF';
     header.innerHTML = `
-      <div>
-        <div class="page-title">Tổng quan &amp; Xu hướng</div>
-        <div class="page-sub">Báo cáo doanh thu thực thu, xu hướng mặt hàng và dịch chuyển tệp khách hàng</div>
-      </div>
+      <div class="page-title">Tổng quan &amp; Xu hướng</div>
       <div class="head-actions">
         <select id="dashPeriodSelect" class="select">
           <option value="7" ${ui.dashPeriod === 7 ? 'selected' : ''}>7 ngày gần nhất</option>
@@ -1117,10 +1096,9 @@
 
         <div class="panel panel-pad" style="display:flex;flex-direction:column;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-            <div class="panel-title">Xu hướng phân khúc khách hàng</div>
-            <span class="xs">${validCusts.length} hồ sơ hợp lệ</span>
+            <div class="panel-title">Phân khúc khách hàng</div>
+            <span class="xs">${validCusts.length} hợp lệ</span>
           </div>
-          <div class="xs">Đã loại ${spamCount} tài khoản spam khỏi mẫu số</div>
           <div class="seg-bar">
             <div style="width:${stageCounts[0].pct}%;background:#2563eb;"></div>
             <div style="width:${stageCounts[1].pct}%;background:#60a5fa;"></div>
@@ -1129,14 +1107,11 @@
             <div style="width:${stageCounts[4].pct}%;background:#d97706;"></div>
           </div>
           <table>
-            <thead><tr><th>Nhóm khách hàng</th><th style="text-align:right;">Số lượng</th><th style="text-align:right;">Tỷ trọng</th></tr></thead>
+            <thead><tr><th>Nhóm khách hàng</th><th style="text-align:right;">SL</th><th style="text-align:right;">Tỷ trọng</th></tr></thead>
             <tbody>
               ${stageCounts.map(s => `<tr><td><span class="status-dot"><span class="dot ${s.dot}"></span>${s.label}</span></td><td style="text-align:right;font-weight:600;">${s.n}</td><td style="text-align:right;" class="muted">${s.pct}%</td></tr>`).join('')}
             </tbody>
           </table>
-          <div style="margin-top:auto;padding:10px 12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;font-size:12px;color:#374151;">
-            <strong style="color:#111827;">Điểm cần chú ý:</strong> <strong>Đầm Midi Linen Be</strong> có tỷ lệ hoàn cao nhất; <strong>Váy Công Sở V08</strong> được hỏi 86 lượt nhưng chốt thấp.
-          </div>
         </div>
       </div>
 
@@ -1162,12 +1137,9 @@
     body.className = 'content';
 
     header.innerHTML = `
-      <div>
-        <div class="page-title">Trợ lý AI</div>
-        <div class="page-sub">Cấu hình phản hồi tự động, câu trả lời mẫu miễn phí Credit và chính sách cửa hàng</div>
-      </div>
+      <div class="page-title">Trợ lý AI</div>
       <div class="head-actions">
-        ${ui.aiTab === 'FAQ' ? `<button class="btn btn-primary" data-action="open-add-faq">${I.plus} Thêm câu trả lời mẫu (0 Cr)</button>` : ''}
+        ${ui.aiTab === 'FAQ' ? `<button class="btn btn-primary" data-action="open-add-faq">${I.plus} Thêm câu trả lời mẫu</button>` : ''}
         ${ui.aiTab === 'POLICIES' ? `<button class="btn btn-primary" data-action="open-add-policy">${I.plus} Thêm chính sách</button>` : ''}
       </div>
     `;
@@ -1178,18 +1150,18 @@
         <div class="two-col">
           <div class="panel panel-pad">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <div class="panel-title">Bật / tắt AI tự động phản hồi</div>
-              <span class="chip chip-green">Tự tạm dừng khi có nhân viên chat</span>
+              <div class="panel-title">Bật / tắt AI tự động</div>
+              <span class="chip chip-green">Auto-Pause khi nhân viên chat</span>
             </div>
             <div class="set-row">
-              <div><strong style="font-size:13px;">Bật AI tự động toàn cửa hàng</strong><div class="xs">Tắt công tắc này sẽ dừng phản hồi tự động trên mọi kênh ngay lập tức</div></div>
+              <div><strong style="font-size:13px;">Toàn cửa hàng</strong></div>
               <button class="switch-btn ${state.aiConfig.globalEnabled ? 'blue' : 'off'}" data-action="toggle-ai-global"></button>
             </div>
             ${[
-              ['fb', 'Facebook Messenger', 'Tự động trả lời trong cửa sổ 24 giờ'],
-              ['zalo', 'Zalo OA', 'Tự động trả lời trong cửa sổ 48 giờ'],
-              ['web', 'Website Live Chat', 'Hỗ trợ khách truy cập trực tiếp trên web'],
-              ['mail', 'Email chăm sóc', 'Tắt mặc định để tránh vòng lặp tự trả lời'],
+              ['fb', 'Facebook Messenger', 'Cửa sổ 24h'],
+              ['zalo', 'Zalo OA', 'Cửa sổ 48h'],
+              ['web', 'Website Live Chat', 'Trực tiếp'],
+              ['mail', 'Email chăm sóc', 'Tắt mặc định'],
             ].map(([k, lbl, sub]) => `
               <div class="set-row">
                 <div style="display:flex;align-items:center;gap:8px;">${channelIcon(k)} <span><strong>${lbl}</strong> <span class="xs">• ${sub}</span></span></div>
@@ -1233,10 +1205,8 @@
       tabBody = `
         <div class="panel" style="overflow:hidden;flex:1;display:flex;flex-direction:column;">
           <div class="panel-head">
-            <div>
-              <div class="panel-title">Kho câu trả lời mẫu tự động (0 Credit • ${state.faqRules.length} kịch bản)</div>
-              <div class="xs">Nhấp vào từng dòng để sửa hoặc xóa • Phản hồi tức thì cho câu hỏi đơn ý phổ biến</div>
-            </div>
+            <div class="panel-title">Câu trả lời mẫu tự động (0 Credit • ${state.faqRules.length} kịch bản)</div>
+            <span class="xs">Nhấp dòng để sửa</span>
           </div>
           <div style="flex:1;overflow-y:auto;">
             <table>
@@ -1259,11 +1229,8 @@
       tabBody = `
         <div class="panel panel-pad">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-            <div>
-              <div class="panel-title">Chính sách cửa hàng làm nguồn tri thức cho AI</div>
-              <div class="xs">AI chỉ trích dẫn thông tin từ các mục này và từ trang Danh mục sản phẩm (${state.products.length} SKU)</div>
-            </div>
-            <button class="btn btn-white btn-sm" data-action="nav" data-page="products">Mở Danh mục sản phẩm →</button>
+            <div class="panel-title">Chính sách cửa hàng (${state.storePolicies.length})</div>
+            <button class="btn btn-white btn-sm" data-action="nav" data-page="products">Danh mục sản phẩm (${state.products.length} SKU) →</button>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
             ${state.storePolicies.map(pol => `
@@ -1295,12 +1262,9 @@
     body.className = 'content';
 
     header.innerHTML = `
-      <div>
-        <div class="page-title">Kênh kết nối &amp; Tích hợp</div>
-        <div class="page-sub">Quản lý kết nối mạng xã hội, mã nhúng Live Chat Website và đồng bộ đơn hàng</div>
-      </div>
+      <div class="page-title">Kênh kết nối &amp; Tích hợp</div>
       <div class="head-actions">
-        ${ui.intTab === 'website' ? `<button class="btn btn-primary" data-action="open-test-webhook">${I.flask} Kiểm thử Webhook đơn hàng</button>` : `<button class="btn btn-white" data-action="test-channel-ping" data-ch="${ui.intTab}">${I.refresh} Kiểm tra kết nối</button>`}
+        ${ui.intTab === 'website' ? `<button class="btn btn-primary" data-action="open-test-webhook">${I.flask} Kiểm thử Webhook</button>` : `<button class="btn btn-white" data-action="test-channel-ping" data-ch="${ui.intTab}">${I.refresh} Kiểm tra kết nối</button>`}
       </div>
     `;
 
@@ -1311,30 +1275,28 @@
           <div style="display:flex;flex-direction:column;gap:14px;">
             <div class="panel panel-pad">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <div class="panel-title">1. Nhúng khung chat vào Website hiện có</div>
+                <div class="panel-title">1. Mã nhúng Live Chat Website</div>
                 <span class="status-dot"><span class="dot d-green"></span>Đang hoạt động</span>
               </div>
-              <div class="xs" style="margin-bottom:8px;">Dán 1 dòng mã trước thẻ đóng <span class="mono">&lt;/body&gt;</span> — giữ nguyên giao diện giỏ hàng &amp; cổng thanh toán hiện tại:</div>
+              <div class="xs" style="margin-bottom:8px;">Dán trước thẻ <span class="mono">&lt;/body&gt;</span>:</div>
               <div class="code-blk">&lt;script src="https://cdn.crm-ai.vn/widget.js" data-store="nora_fashion" async&gt;&lt;/script&gt;</div>
               <div style="margin-top:9px;display:flex;justify-content:flex-end;">
-                <button class="btn btn-white btn-sm" data-action="copy-embed">${I.copy} Sao chép mã nhúng</button>
+                <button class="btn btn-white btn-sm" data-action="copy-embed">${I.copy} Sao chép mã</button>
               </div>
             </div>
 
             <div class="panel panel-pad">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <div class="panel-title">2. Webhook đồng bộ đơn hàng 1 chiều (Web → CRM)</div>
-                <span class="chip">Shopify / Woo / Custom API</span>
+                <div class="panel-title">2. Webhook nhận đơn 1 chiều</div>
+                <span class="chip">Shopify / Woo / API</span>
               </div>
-              <div class="xs" style="margin-bottom:6px;">Dán đường dẫn sau vào mục Webhook của website để tự động nhận đơn hàng:</div>
-              <div class="code-blk">POST https://api.crm-ai.vn/v1/webhooks/orders<br><span style="color:#9ca3af;">X-Store-Key: nora_live_••••••••9a4f</span></div>
+              <div class="code-blk">POST https://api.crm-ai.vn/v1/webhooks/orders<br><span style="color:#475569;">X-Store-Key: nora_live_••••••••9a4f</span></div>
             </div>
           </div>
 
           <div class="panel panel-pad" style="display:flex;flex-direction:column;">
             <div style="margin-bottom:10px;">
-              <div class="panel-title">Nhật ký đồng bộ Webhook gần nhất</div>
-              <div class="xs">Theo dõi độ trễ tiếp nhận và trạng thái chống trùng lặp đơn</div>
+              <div class="panel-title">Nhật ký Webhook gần nhất</div>
             </div>
             <div style="display:flex;flex-direction:column;gap:7px;">
               ${state.webhookLogs.slice(0, 8).map(l => `
@@ -1388,24 +1350,20 @@
     body.innerHTML = `
       <div class="kpi-row">
         <div class="kpi clickable" style="cursor:pointer;${ui.intTab === 'website' ? 'border-color:#2563eb;background:#eff6ff;' : ''}" data-action="int-tab" data-tab="website">
-          <div class="kpi-top"><span>${I.web} Website bán hàng</span><span class="status-dot"><span class="dot d-green"></span>Bật</span></div>
-          <div style="font-weight:700;font-size:14px;margin-top:8px;">Live Chat &amp; Webhook Đơn</div>
-          <div class="kpi-foot" style="margin-top:2px;">norafashion.vn • ${state.webhookLogs.length} sự kiện</div>
+          <div class="kpi-top"><span>${I.web} Website</span><span class="status-dot"><span class="dot d-green"></span>Bật</span></div>
+          <div style="font-weight:700;font-size:14px;margin-top:8px;">norafashion.vn</div>
         </div>
         <div class="kpi clickable" style="cursor:pointer;${ui.intTab === 'fb' ? 'border-color:#2563eb;background:#eff6ff;' : ''}" data-action="int-tab" data-tab="fb">
-          <div class="kpi-top"><span>${I.fb} Facebook Messenger</span><span class="status-dot"><span class="dot d-green"></span>Bật</span></div>
+          <div class="kpi-top"><span>${I.fb} Facebook</span><span class="status-dot"><span class="dot d-green"></span>Bật</span></div>
           <div style="font-weight:700;font-size:14px;margin-top:8px;">NORA Fashion Official</div>
-          <div class="kpi-foot" style="margin-top:2px;">Cửa sổ tương tác 24 giờ</div>
         </div>
         <div class="kpi clickable" style="cursor:pointer;${ui.intTab === 'zalo' ? 'border-color:#2563eb;background:#eff6ff;' : ''}" data-action="int-tab" data-tab="zalo">
-          <div class="kpi-top"><span>${I.zalo} Zalo OA &amp; ZBS</span><span class="status-dot"><span class="dot d-green"></span>Bật</span></div>
+          <div class="kpi-top"><span>${I.zalo} Zalo OA</span><span class="status-dot"><span class="dot d-green"></span>Bật</span></div>
           <div style="font-weight:700;font-size:14px;margin-top:8px;">OA NORA Fashion</div>
-          <div class="kpi-foot" style="margin-top:2px;">48h tư vấn • ZBS 07:00–22:00</div>
         </div>
         <div class="kpi clickable" style="cursor:pointer;${ui.intTab === 'email' ? 'border-color:#2563eb;background:#eff6ff;' : ''}" data-action="int-tab" data-tab="email">
-          <div class="kpi-top"><span>${I.mail} Email chăm sóc</span><span class="status-dot"><span class="dot d-green"></span>Bật</span></div>
+          <div class="kpi-top"><span>${I.mail} Email</span><span class="status-dot"><span class="dot d-green"></span>Bật</span></div>
           <div style="font-weight:700;font-size:14px;margin-top:8px;">cskh@norafashion.vn</div>
-          <div class="kpi-foot" style="margin-top:2px;">Gửi hậu mãi • Tắt AI tự trả lời</div>
         </div>
       </div>
       ${detailHtml}
@@ -1423,10 +1381,7 @@
     const me = currentUser();
 
     header.innerHTML = `
-      <div>
-        <div class="page-title">Nhân sự &amp; Phân quyền</div>
-        <div class="page-sub">Quản lý tài khoản đội ngũ, chính sách che số điện thoại và bàn giao hội thoại khi nghỉ việc</div>
-      </div>
+      <div class="page-title">Nhân sự &amp; Phân quyền</div>
       <div class="head-actions">
         <button class="btn btn-primary" data-action="open-add-staff" ${!isAdmin ? 'disabled title="Chỉ Quản trị cửa hàng được thêm nhân sự"' : ''}>${I.plus} Thêm nhân sự</button>
       </div>
@@ -1435,19 +1390,18 @@
     body.innerHTML = `
       <div class="panel panel-pad" style="display:flex;align-items:center;justify-content:space-between;gap:16px;">
         <div>
-          <div class="panel-title">Bảo vệ dữ liệu khách hàng nội bộ</div>
-          <div class="xs" style="margin-top:2px;">Tự động che 4 số giữa SĐT (<code>090****412</code>) cả ở bảng lẫn nội dung chat và khóa quyền xuất CSV đối với Nhân viên tư vấn.</div>
+          <div class="panel-title">Che số điện thoại đối với Nhân viên tư vấn</div>
+          <div class="xs" style="margin-top:2px;">Ẩn 4 số giữa (<code>090****412</code>) ở bảng khách hàng &amp; nội dung chat, khóa xuất CSV.</div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
-          <span class="xs" style="font-weight:600;">Che SĐT: <strong>${state.phoneMaskingForStaff ? 'Đang bật' : 'Đang tắt'}</strong></span>
+          <span class="xs" style="font-weight:600;">${state.phoneMaskingForStaff ? 'Đang bật' : 'Đang tắt'}</span>
           <button class="switch-btn ${state.phoneMaskingForStaff ? 'blue' : 'off'}" data-action="toggle-phone-mask" ${!isAdmin ? 'disabled title="Chỉ Quản trị cửa hàng được thay đổi"' : ''}></button>
         </div>
       </div>
 
       <div class="panel" style="display:flex;flex-direction:column;overflow:hidden;flex:1;">
         <div class="panel-head">
-          <div class="panel-title">Danh sách thành viên (${state.staff.filter(s => s.active).length} đang hoạt động / 20 giới hạn gói)</div>
-          <span class="xs">Tự động chia hội thoại mới cho nhân sự đang Online và dưới trần tải</span>
+          <div class="panel-title">Thành viên (${state.staff.filter(s => s.active).length} / 20)</div>
         </div>
         <div style="flex:1;overflow-y:auto;">
           <table>
@@ -1503,10 +1457,7 @@
     const lRows = filteredLedger.slice((ui.ledgerPage - 1) * lpSize, ui.ledgerPage * lpSize);
 
     header.innerHTML = `
-      <div>
-        <div class="page-title">Gói dịch vụ &amp; AI Credits</div>
-        <div class="page-sub">Quản lý gói thuê bao SaaS, nạp bổ sung Credits và đối soát từng giao dịch AI</div>
-      </div>
+      <div class="page-title">Gói dịch vụ &amp; AI Credits</div>
       <div class="head-actions">
         <button class="btn btn-primary" data-action="open-topup">${I.credit} Nạp thêm AI Credits</button>
       </div>
@@ -1518,18 +1469,17 @@
           <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
             <div>
               <div style="font-size:15px;font-weight:700;">Gói ${esc(state.credits.planName)} — ${fmtVND(state.credits.monthlyPrice)} / tháng</div>
-              <div class="xs">Chu kỳ 01/12/2026 – 31/12/2026 • Tối đa 20 nhân sự • Không giới hạn kênh</div>
+              <div class="xs">01/12/2026 – 31/12/2026 • Tối đa 20 nhân sự</div>
             </div>
             <span class="chip chip-green">Đang hoạt động</span>
           </div>
           <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px;">
-            <span class="muted">Đã sử dụng trong kỳ: <strong style="color:#111827;">${state.credits.usedThisMonth.toLocaleString('vi-VN')} Credits</strong></span>
-            <strong style="color:#2563eb;">Còn lại ${state.credits.balance.toLocaleString('vi-VN')} Credits (${remPct}%)</strong>
+            <span class="muted">Đã dùng: <strong style="color:#111827;">${state.credits.usedThisMonth.toLocaleString('vi-VN')} Cr</strong></span>
+            <strong style="color:#2563eb;">Còn lại ${state.credits.balance.toLocaleString('vi-VN')} Cr (${remPct}%)</strong>
           </div>
-          <div style="height:8px;background:#f3f4f6;border-radius:999px;overflow:hidden;margin-bottom:10px;">
+          <div style="height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
             <div style="width:${remPct}%;height:100%;background:${remPct <= 20 ? '#f59e0b' : '#2563eb'};border-radius:999px;"></div>
           </div>
-          <div class="xs">Cảnh báo mốc <strong>80%</strong> &amp; <strong>100%</strong> • Ân hạn gia hạn <strong>5 ngày</strong> (giữ chat thủ công) • Lưu dữ liệu sao lưu <strong>≥ 30 ngày</strong>.</div>
         </div>
 
         <div class="panel" style="overflow:hidden;">
